@@ -137,4 +137,4 @@ Restart Claude Desktop. Try: *"List my Cloud Run services."*
 | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] | `audit-security-posture`, `optimize-bigquery-costs`, `incident-response-helper` |
 | [[MCP Resources Reference\|MCP-Resources-Reference]] | 10 built-in resources (BigQuery, Cloud Run, Storage, IAM) |
 | [[Module Reference\|Module-Reference]] | Index of all 26 module pages |
-| [[Architecture and Contributing\|Architecture-and-Contributing]] | Hexagonal architecture, adding tools, roadmap |
+| [[Architecture and Contributing\|Architecture-and-Contributing]] | Hexagonal architecture, adding tools |

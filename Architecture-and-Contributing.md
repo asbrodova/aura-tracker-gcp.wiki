@@ -113,16 +113,3 @@ Update `README.md` whenever you:
 
 Stage README changes in the same commit as the code that required them.
 
----
-
-## Roadmap
-
-| Item | Status |
-|------|--------|
-| Phase 1 modules (18 modules, 43 tools) | complete |
-| Phase 2 modules (8 modules, 24 tools) | complete |
-| GCP DLP anonymization backend | skeleton present — Phase 3 |
-| BigQuery tools (beyond MCP Resources) | planned |
-| Multi-project support | planned |
-| Terraform export from Architecture Graph | planned |
-| Mermaid diagram generation from Serverless Graph | planned |
