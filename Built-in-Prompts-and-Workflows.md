@@ -73,32 +73,31 @@ Returns a table ranked by **estimated monthly savings (highest first)**.
 
 ## `incident-response-helper`
 
-**Purpose:** Rapid structured triage for an active Cloud Run incident — pulls service state, error logs, request metrics, and Aura Score, then produces an incident report with rollback commands.
+**Purpose:** Invoke the bounded incident correlation engine once, then present its ranked hypotheses, evidence, timeline, investigations, and coverage gaps without executing a mutation.
 
 **Parameters:**
 
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | yes | GCP project |
-| `service_name` | yes | Cloud Run service name |
-| `region` | yes | Region the service is deployed in |
+| `service_name` | no | Cloud Run service name; production-labelled services are inferred when omitted |
+| `region` | no | Region; discovered when omitted |
+| `environment` | no | Environment label to infer (default: `production`) |
 
 **What the LLM does:**
 
-1. Reads `gcp://{project}/cloudrun/{region}/{service}` for current traffic splits and latest revision.
-2. Calls `gcp_logging_query_recent` for `severity>=ERROR` logs from the last 2 hours (up to 50 entries) — extracts most frequent errors, first occurrence, affected revisions.
-3. Calls `gcp_monitoring_get_metrics` for `run.googleapis.com/request/count` and `run.googleapis.com/request/latencies` over the last hour.
-4. Calls `gcp_get_aura_score` for the service.
-5. Produces an incident report:
+1. Calls `gcp_incident_diagnose` exactly once with a 60-minute active window, 240-minute baseline, and optional platform health enabled.
+2. If the tool returns `needs_scope`, shows the safely discovered candidates instead of guessing.
+3. Produces an incident report preserving the tool's scoring and uncertainty:
 
 ```
-Status     CRITICAL | DEGRADED | RECOVERING | HEALTHY
-Timeline   When errors started; correlation with recent deployment
-Root cause Most probable cause based on error patterns
-Actions    Priority-ordered steps; if latest revision is faulty, exact
-           gcp_cloudrun_update_traffic arguments to roll back traffic
-Follow-up  Monitoring thresholds to set; code fixes to investigate
+Status          CRITICAL | DEGRADED | HEALTHY | INCONCLUSIVE | NEEDS_SCOPE
+Possible causes Ranked likelihood score and band for each hypothesis
+Evidence        Supporting and contradicting signals
+Timeline        Deployments, changes, and symptom onset
+Investigation   Priority-ordered read-only next checks
+Coverage        Completed, partial, and skipped collectors
 ```
 
 **Prompt example:**
-> "Run the incident-response-helper for service payments-api in region us-central1, project my-project."
+> "Use incident-response-helper: production is failing in project my-project."

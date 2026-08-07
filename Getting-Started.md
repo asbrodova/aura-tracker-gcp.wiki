@@ -78,8 +78,12 @@ gcloud auth application-default login
 Create a dedicated service account with least-privilege roles (see [[Security and Safety|Security-and-Safety#Least-Privilege-IAM-Guide]]):
 
 ```bash
-# One-liner: use the bundled setup script
+# Idempotent setup: create the account or reconcile its core roles
 PROJECT_ID=my-project bash scripts/setup-iam.sh
+
+# Optional APIs and roles can be enabled now or on a later run
+PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
+PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
 
 # Or manually
 gcloud iam service-accounts create aura-tracker \
@@ -96,6 +100,8 @@ gcloud iam service-accounts keys create key.json \
 
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
 ```
+
+Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account and reconciles requested roles on every run. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` also enable their respective APIs; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: a false or omitted flag does not disable an API or revoke access.
 
 ---
 
@@ -150,7 +156,7 @@ This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: tru
 
 ## Why Module Selection Matters
 
-By default, all 26 modules start and register all 69 tool definitions. Every tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
+By default, all 27 modules start and register all 70 tool definitions. Every tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
 
 **That has a real cost:**
 
@@ -175,7 +181,7 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cloudrun,pubsub
 # Load all modules (default — good for exploration)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 
-# Zero tools — MCP Resources and Prompts still available
+# Zero tools — MCP Resources and non-module prompts still available
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
 
@@ -195,6 +201,7 @@ Pick the combination that matches your current task. These are starting points �
 | **Architecture export** | `archgraph,serverlessgraph,topology` |
 | **Data stores** | `cloudsql,datastores,storage` |
 | **Observability gap analysis** | `coverage,monitoring,logging,cloudrun` |
+| **Production incident diagnosis** | `incident` |
 
 **Tip:** for a focused debugging session, start narrow. It's easy to restart the server with additional modules if you need them.
 

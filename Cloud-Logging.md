@@ -46,12 +46,15 @@ Fetches recent Cloud Logging entries using a filter expression.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | yes | GCP project ID |
-| `filter` | no | [Cloud Logging filter expression](https://cloud.google.com/logging/docs/view/logging-query-language); defaults to all logs |
-| `severity` | no | Minimum severity: `DEFAULT`, `DEBUG`, `INFO`, `NOTICE`, `WARNING`, `ERROR`, `CRITICAL`, `ALERT`, `EMERGENCY` |
-| `hours` | no | Lookback window in hours (default: 1) |
-| `limit` | no | Max entries to return (default: 50) |
+| `filter` | no | Native Cloud Logging filter; the server always appends the bounded time window |
+| `resource_type` | no | Structured monitored-resource selector, e.g. `cloud_run_revision` |
+| `resource_name` | no | Convenience name for known resource types; maps to `service_name` for Cloud Run and `cluster_name` for GKE |
+| `resource_labels` | no | Exact resource-label map, e.g. `service_name` and `location` |
+| `min_severity` | no | Minimum severity; defaults to `WARNING` for structured queries |
+| `lookback_minutes` | no | Lookback window in minutes (default: 60, maximum: 1440) |
+| `max_entries` | no | Maximum entries (default: 50, maximum: 500) |
 
-**Returns:** Timestamp, severity, resource type, resource labels, log name, text payload or JSON payload, trace ID.
+**Returns:** Timestamp, severity, bounded payload text, payload type, resource type and labels, entry labels, log name, insert ID, HTTP status and latency, trace/span IDs, the applied filter, and truncation state. Cloud Audit Log payloads also include a change category, method/resource/principal, status, changed field paths, and IAM binding deltas when present.
 
 ---
 

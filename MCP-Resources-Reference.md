@@ -86,7 +86,7 @@ A snapshot of a single Cloud Run service: URL, traffic splits, container image, 
 
 ### `gcp://{project}/cloudrun/{region}/{service}/revisions`
 
-The revision list for a Cloud Run service with traffic allocation per revision.
+Recent immutable Cloud Run revision history with create/update times, readiness and conditions, runtime service account, safe configuration fingerprints, container image/resource metadata, current latest revision, and traffic allocation. Environment and secret values are never returned.
 
 **Required:** region and service name in the path.
 

@@ -7,7 +7,7 @@
 
 ## Overview
 
-The Architecture Graph module exports a comprehensive, project-wide resource graph covering all 26 modules: serverless services, GKE workloads, networking, data stores, supply chain, IAM, and observability nodes — with dependency edges inferred from configuration, IAM bindings, and live telemetry (Cloud Trace + Istio/ASM).
+The Architecture Graph module exports a comprehensive, project-wide resource graph across the supported resource domains: serverless services, GKE workloads, networking, data stores, supply chain, IAM, and observability nodes — with dependency edges inferred from configuration, IAM bindings, and live telemetry (Cloud Trace + Istio/ASM).
 
 This is the most powerful single tool in the server. Use it to generate architecture diagrams, perform root-cause analysis, map compliance boundaries, or identify configuration drift.
 

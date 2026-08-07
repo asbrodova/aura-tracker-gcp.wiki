@@ -3,8 +3,8 @@
 > An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that gives LLMs structured, safe access to your Google Cloud Platform infrastructure.
 
 **Safe by default — no configuration required:**
-- **Read-only out of the box.** 67 of 69 tools are pure reads. The two write operations require explicit human confirmation before anything changes in GCP.
-- **No surprise bills.** All paid GCP APIs (`RECOMMENDER_ENABLED`) are disabled by default. Standard read APIs count against your existing project quota only.
+- **Read-only out of the box.** 68 of 70 tools are pure reads. The two write operations require explicit human confirmation before anything changes in GCP.
+- **Explicit cost controls.** Cloud Recommender is enabled at runtime by default when its project API/IAM setup is available; set `RECOMMENDER_ENABLED=false` to disable it. Standard read APIs count against your existing project quota.
 - **Human-in-the-loop for mutations.** A two-step confirmation gate is enforced at the server level — the LLM cannot bypass it.
 
 → Full details: [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]
@@ -15,9 +15,10 @@
 
 Managing distributed GCP infrastructure requires juggling the Cloud Console, `gcloud` CLI, and dozens of service-specific APIs. When something goes wrong at 2 AM, piecing together logs, metrics, IAM bindings, and traffic splits across ten browser tabs is slow and error-prone.
 
-**Aura Tracker GCP is a bridge.** It exposes 67 read and write operations across 26 GCP service modules as MCP tools. Connect it to Claude Desktop (or any MCP-compatible host) and ask in plain language:
+**Aura Tracker GCP is a bridge.** It exposes 70 operations across 27 GCP service modules as MCP tools. Connect it to Claude Desktop (or any MCP-compatible host) and ask in plain language:
 
 > *"Which Cloud Run services have an Aura Score below 50 and what's causing it?"*
+> *"Production is failing. Diagnose likely root causes and show me the evidence."*
 > *"Show me the Pub/Sub topics with unacknowledged message lag above 10,000."*
 > *"Scale the `api-gateway` node pool from 3 to 5 nodes — but show me a preview first."*
 
@@ -116,12 +117,13 @@ Restart Claude Desktop. Try: *"List my Cloud Run services."*
 | Messaging | Pub/Sub (3), Eventarc (2), Scheduler (1), Workflows (2), Tasks (1) | Health + lag inspection |
 | Networking | Load Balancers, VPC, NEGs, API Gateway, PSC | 7 tools |
 | Observability | Monitoring (8), Logging (1), Coverage (1) | SLOs, traces, alerts, coverage gaps |
+| Incident response | Incident Diagnosis (1) | Correlated deployments, metrics, IAM changes, logs, dependencies, platform health |
 | Architecture | Topology (1), Serverless Graph (1), Architecture Graph (2) | Full project graph export |
 | IAM | Permissions test, bindings, service accounts | 3 tools |
 | Supply Chain | Artifact Registry, Cloud Build, Service Directory | 4 tools |
 | Advanced | GKE Workloads (5), GKE Mesh (1), Tagging (1) | Kubernetes-level visibility |
 
-69 tools total. Full reference: [[Module Reference|Module-Reference]]
+70 tools total. Full reference: [[Module Reference|Module-Reference]]
 
 ---
 
@@ -135,6 +137,7 @@ Restart Claude Desktop. Try: *"List my Cloud Run services."*
 | [[Security and Safety\|Security-and-Safety]] | PII scrubbing, IAM least-privilege guide |
 | [[Managing GCP Costs\|Managing-GCP-Costs]] | Paid APIs, billing alerts |
 | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] | `audit-security-posture`, `optimize-bigquery-costs`, `incident-response-helper` |
+| [[Incident Diagnosis\|Incident-Diagnosis]] | `gcp_incident_diagnose`, evidence scoring, scope safety, dependency checks |
 | [[MCP Resources Reference\|MCP-Resources-Reference]] | 10 built-in resources (BigQuery, Cloud Run, Storage, IAM) |
-| [[Module Reference\|Module-Reference]] | Index of all 26 module pages |
+| [[Module Reference\|Module-Reference]] | Index of all 27 module pages |
 | [[Architecture and Contributing\|Architecture-and-Contributing]] | Hexagonal architecture, adding tools |

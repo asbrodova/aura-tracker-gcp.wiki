@@ -12,7 +12,7 @@
 | `GOOGLE_APPLICATION_CREDENTIALS` | no | ADC | Path to service account key JSON file |
 | `ANONYMIZE_ENABLED` | no | `false` | Set `true` to enable PII scrubbing on all tool outputs |
 | `ANONYMIZE_CONFIG_PATH` | no | — | Path to YAML anonymization config file |
-| `RECOMMENDER_ENABLED` | no | `false` | Set `true` to enable Cloud Recommender API for Aura Score efficiency signals (requires `roles/recommender.viewer`) |
+| `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; set `false` to disable runtime calls (requires the API and `roles/recommender.viewer` when enabled) |
 | `SAFETY_ENABLED` | no | `true` | Set `false` to disable the two-step mutation confirmation gate (development only — logged as WARNING) |
 | `MCP_TRANSPORT` | no | `stdio` | Set `sse` to enable HTTP Server-Sent Events mode |
 | `PORT` | no | `8080` | HTTP port for SSE mode (Cloud Run sets this automatically) |
@@ -33,7 +33,7 @@
 
 ## Selecting Modules
 
-Omit `--modules` to start all 26 modules. Pass a comma-separated list to restrict startup:
+Omit `--modules` to start all 27 modules. Pass a comma-separated list to restrict startup:
 
 ```bash
 # All modules (default)
@@ -51,13 +51,28 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp \
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp \
   --modules aura,topology,archgraph,coverage
 
-# Zero tools (MCP Resources and Prompts still available)
+# One-call production diagnosis
+GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules incident
+
+# Zero tools (MCP Resources and non-module prompts still available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
 
 Modules excluded at startup also skip their GCP SDK client initialization, reducing memory usage and narrowing the OAuth token scope.
 
 Full module list: [[Module Reference]]
+
+## Admin Setup Variables
+
+The following variables configure `scripts/setup-iam.sh`; they are not all server runtime settings. The script is idempotent and works for new or existing `aura-tracker-mcp` service accounts.
+
+| Variable | Default | Setup effect when `true` |
+|---|---|---|
+| `MUTATION_ROLES` | `false` | Reconcile the opt-in mutation roles |
+| `RECOMMENDER_ENABLED` | `false` in the setup script | Enable `recommender.googleapis.com` and reconcile `roles/recommender.viewer` |
+| `SERVICE_HEALTH_ENABLED` | `false` | Enable `servicehealth.googleapis.com` and reconcile `roles/servicehealth.viewer` |
+
+These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
 
 ---
 

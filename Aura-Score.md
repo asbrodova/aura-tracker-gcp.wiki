@@ -25,10 +25,16 @@ The Aura Score module computes a composite health and efficiency score (0–100)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules aura
 ```
 
-Enable Cloud Recommender integration for efficiency signals (optional — requires an extra IAM role):
+Cloud Recommender efficiency signals are enabled at runtime by default, but require API and IAM setup. Configure both for a new or existing service account with:
 
 ```bash
-RECOMMENDER_ENABLED=true GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules aura
+PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
+```
+
+To run Aura Score without Recommender calls:
+
+```bash
+RECOMMENDER_ENABLED=false GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules aura
 ```
 
 ---
@@ -40,7 +46,7 @@ gcloud services enable monitoring.googleapis.com container.googleapis.com \
   run.googleapis.com sqladmin.googleapis.com bigquery.googleapis.com
 ```
 
-For Recommender:
+For Recommender, `scripts/setup-iam.sh` enables this automatically when its setup flag is true. The manual equivalent is:
 ```bash
 gcloud services enable recommender.googleapis.com
 ```
@@ -56,7 +62,7 @@ gcloud services enable recommender.googleapis.com
 | `roles/run.viewer` | Cloud Run service metadata |
 | `roles/cloudsql.viewer` | Cloud SQL instance metadata |
 | `roles/bigquery.metadataViewer` | BigQuery dataset/job metadata |
-| `roles/recommender.viewer` | Cloud Recommender (only if `RECOMMENDER_ENABLED=true`) |
+| `roles/recommender.viewer` | Cloud Recommender when runtime integration is enabled (the default) |
 
 ---
 

@@ -12,7 +12,7 @@ Most Aura Tracker GCP tools make **read-only list API calls** that are free or h
 | `aura` | Cloud Monitoring (same as above) | Each `gcp_get_aura_score` call fetches several metric time-series |
 | `archgraph` | Cloud Monitoring + Cloud Trace reads | Large projects with many services may read significant metric volume |
 | `coverage` | Cloud Monitoring + Cloud Trace + Cloud Logging reads | Coverage analysis reads signals for every compute node |
-| `aura` (with Recommender) | Cloud Recommender API | Charged per `recommendations.list` call when `RECOMMENDER_ENABLED=true`; see [Recommender pricing](https://cloud.google.com/recommender/pricing) |
+| `aura` (with Recommender) | Cloud Recommender API | Runtime integration is on unless `RECOMMENDER_ENABLED=false`; see [Recommender pricing](https://cloud.google.com/recommender/pricing) |
 | Anonymization (DLP mode) | Cloud DLP | Charged per content item when `ANONYMIZE_ENABLED=true` and `mode: dlp`; local mode is free |
 
 **All other modules** (GKE, Cloud Run, Pub/Sub, IAM, Storage, Cloud SQL, Networking, etc.) call list/get APIs that are either free or counted against free tiers you are unlikely to exhaust through conversational use.

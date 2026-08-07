@@ -10,22 +10,22 @@ This page covers what you get *out of the box*, before touching any environment 
 
 **Short answer:** running the server will not trigger paid GCP API charges beyond your project's normal quota consumption.
 
-All 69 tools read from standard GCP APIs (Cloud Run, GKE, Pub/Sub, Monitoring, etc.). These calls are equivalent to what you'd make in the Cloud Console or with `gcloud` — they count against your existing project quota, not a per-call billing meter.
+All 70 tools use standard GCP APIs (Cloud Run, GKE, Pub/Sub, Monitoring, etc.). These calls are equivalent to what you'd make in the Cloud Console or with `gcloud` — they count against your existing project quota, not a per-call billing meter.
 
-The **one exception** is Cloud Recommender, which is an optional paid API used to add efficiency signals to Aura Scores. It is **disabled by default**:
-
-```bash
-# Cloud Recommender is off unless you explicitly enable it
-RECOMMENDER_ENABLED=false  # default — no action required
-```
-
-To enable it when you want the enhanced Aura Score signals:
+The **one exception** is Cloud Recommender, which is a paid API used to add efficiency signals to Aura Scores. Runtime integration is enabled by default when the project API and IAM access are available. Disable it explicitly when you do not want those calls:
 
 ```bash
-RECOMMENDER_ENABLED=true GCP_PROJECT_ID=my-project ./aura-tracker-gcp
+# Disable Cloud Recommender calls
+RECOMMENDER_ENABLED=false GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 ```
 
-Note: enabling Cloud Recommender also requires the `roles/recommender.viewer` IAM role on the service account.
+To configure the API and viewer role for a new or existing service account:
+
+```bash
+PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
+```
+
+The setup flag enables `recommender.googleapis.com` and grants `roles/recommender.viewer`; the runtime flag controls whether Aura Tracker calls it.
 
 ### Rate Limiting as a Cost Ceiling
 
@@ -43,7 +43,7 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 
 ## Read-Only by Default
 
-**67 of 69 tools are pure reads.** The only tools that can change GCP state are:
+**68 of 70 tools are pure reads.** The only tools that can change GCP state are:
 
 | Tool | What it changes |
 |------|----------------|
@@ -112,7 +112,7 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. Do not use
 
 | Feature | Default | How to change |
 |---------|---------|--------------|
-| Cloud Recommender (paid API) | ❌ Disabled | `RECOMMENDER_ENABLED=true` |
+| Cloud Recommender (paid API) | ✅ Enabled when API/IAM are available | `RECOMMENDER_ENABLED=false` |
 | PII / credential scrubbing | ❌ Disabled | `ANONYMIZE_ENABLED=true` |
 | Mutation confirmation gate (HITL) | ✅ Enabled | `SAFETY_ENABLED=false` (dev only) |
 | Secret Manager value reads | ❌ Never | Not configurable |
@@ -123,7 +123,7 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. Do not use
 
 Run the server with a dedicated service account that has only the roles it needs — not `roles/owner` or `roles/editor`.
 
-See [[Security and Safety|Security-and-Safety#Least-Privilege-IAM-Guide]] for the complete role list and the `scripts/setup-iam.sh` one-liner that creates and configures the service account for you.
+See [[Security and Safety|Security-and-Safety#Least-Privilege-IAM-Guide]] for the complete role list. The idempotent `scripts/setup-iam.sh` command creates the service account when missing and reconciles requested roles when it already exists.
 
 **Quick check:** ask the LLM to verify your permissions before relying on the server:
 

@@ -47,12 +47,17 @@ Fetches time-series metric data for a resource.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | yes | GCP project ID |
-| `metric_type` | yes | Full metric type, e.g. `run.googleapis.com/request/count` |
-| `hours` | no | Lookback window in hours (default: 1) |
+| `metric_type` | yes | Full metric type, e.g. `run.googleapis.com/request_count` |
+| `lookback_minutes` | no | Lookback window in minutes (default: 60) |
 | `alignment_period_seconds` | no | Aggregation bucket size in seconds (default: 60) |
-| `resource_filter` | no | Additional resource label filter |
+| `resource_labels` | no | Exact monitored-resource label map |
+| `metric_labels` | no | Exact metric-label map, e.g. `response_code_class: 5xx` |
+| `per_series_aligner` | no | Explicit aligner; default `ALIGN_NONE` preserves raw values |
+| `cross_series_reducer` | no | Optional reducer; requires a non-`NONE` aligner |
+| `group_by_fields` | no | Labels retained during reduction |
+| `max_time_series` | no | Maximum labeled series returned (default: 100) |
 
-**Returns:** Time-series points with timestamps and values, metric descriptor labels.
+**Returns:** Every labeled time series with resource/metric labels, type, unit, scalar points or distribution summaries, plus a backward-compatible `points` view of the first series.
 
 ---
 

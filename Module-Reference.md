@@ -1,6 +1,6 @@
 # Module Reference
 
-All 26 modules listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools (with parameters and return values), MCP Resources, Prompt Examples, Related Modules.
+All 27 modules are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools (with parameters and return values), MCP Resources, Prompt Examples, Related Modules.
 
 Each module maps to a `--modules` flag value you pass at startup. Omit `--modules` entirely to enable all of them.
 
@@ -33,6 +33,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 | `logging` | [[Cloud Logging]] | `query_recent` | no |
 | `monitoring` | [[Cloud Monitoring and Trace]] | `get_metrics`, `list_metric_descriptors`, `list_trace_services`, `list_alert_policies`, `list_uptime_checks`, `list_slos`, `list_dashboards`, `list_trace_dependency_edges` | no |
 | `coverage` | [[Observability Coverage]] | `observability_coverage` | no |
+| `incident` | [[Incident Diagnosis]] | `incident_diagnose` | no |
 
 ## Networking
 
@@ -64,7 +65,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 | `topology` | [[Service Topology]] | `get_service_topology` | no |
 | `serverlessgraph` | [[Serverless Graph]] | `export_serverless_graph` | no |
 | `archgraph` | [[Architecture Graph]] | `export_architecture_graph`, `export_serverless_graph` | no |
-| `aura` | [[Aura Score]] | `get_aura_score`, `project_aura_summary` | no |
+| `aura` | [[Aura Score]] | `get_aura_score`, `project_aura_summary`, `gke_get_aura_score`, `gcs_get_aura_score` | no |
 | `supplychain` | [[Supply Chain]] | `list_artifact_registry_repos`, `list_artifact_registry_images`, `list_cloud_build_triggers`, `list_service_directory` | no |
 
 ---
@@ -78,7 +79,7 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules gke,monitoring
 # Serverless stack only
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cloudrun,functions,pubsub,eventarc,scheduler,workflows,tasks
 
-# No tools at all (resources and prompts still available)
+# No tools at all (resources and non-module prompts still available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
 

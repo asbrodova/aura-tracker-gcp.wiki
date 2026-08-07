@@ -138,10 +138,22 @@ roles/cloudscheduler.viewer       # Cloud Scheduler jobs
 roles/workflows.viewer            # Cloud Workflows
 roles/eventarc.viewer             # Eventarc triggers
 roles/vpcaccess.viewer            # Serverless VPC Access connectors
+roles/servicehealth.viewer        # Optional incident platform-health correlation
 roles/compute.networkViewer       # VPCs, subnets, load balancers
 roles/artifactregistry.reader     # Artifact Registry repos and images
 roles/cloudbuild.builds.viewer    # Cloud Build triggers
 ```
+
+Use the idempotent team-admin setup to create or reconcile the service account. Optional flags work for both new and existing accounts:
+
+```bash
+PROJECT_ID=my-project bash scripts/setup-iam.sh
+PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
+PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
+PROJECT_ID=my-project MUTATION_ROLES=true bash scripts/setup-iam.sh
+```
+
+The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
 
 ### Additionally for Mutation Tools
 
