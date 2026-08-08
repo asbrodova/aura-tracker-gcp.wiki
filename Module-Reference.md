@@ -64,7 +64,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 |------------|------|-------|-----------|
 | `topology` | [[Service Topology]] | `get_service_topology` | no |
 | `serverlessgraph` | [[Serverless Graph]] | `export_serverless_graph` | no |
-| `archgraph` | [[Architecture Graph]] | `export_architecture_graph`, `export_serverless_graph` | no |
+| `archgraph` | [[Architecture Graph]] / [[Automatic Architecture Diagrams\|Automatic-Architecture-Diagrams]] | `export_architecture_graph`, `generate_architecture_diagram` | no |
 | `aura` | [[Aura Score]] | `get_aura_score`, `project_aura_summary`, `gke_get_aura_score`, `gcs_get_aura_score` | no |
 | `supplychain` | [[Supply Chain]] | `list_artifact_registry_repos`, `list_artifact_registry_images`, `list_cloud_build_triggers`, `list_service_directory` | no |
 

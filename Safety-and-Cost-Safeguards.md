@@ -10,7 +10,7 @@ This page covers what you get *out of the box*, before touching any environment 
 
 **Short answer:** chargeable BigQuery cost analysis is disabled until you explicitly opt in. Other tools call GCP services under their normal quotas and pricing.
 
-The 70 default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
+The 71 default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
 
 Cloud Recommender is a paid API used to add efficiency signals to Aura Scores. Runtime integration is enabled by default when the project API and IAM access are available. Disable it explicitly when you do not want those calls:
 
@@ -45,7 +45,7 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 
 ## Read-Only by Default
 
-**68 of the 70 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The only tools that can change GCP state are:
+**69 of the 71 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The only tools that can change GCP state are:
 
 | Tool | What it changes |
 |------|----------------|

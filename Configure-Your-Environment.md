@@ -26,7 +26,8 @@
 | `PORT` | no | `8080` | HTTP port for SSE mode (Cloud Run sets this automatically) |
 | `MCP_BASE_URL` | no | — | Public HTTPS URL used in SSE endpoint references (required in SSE mode) |
 | `TRACE_BACKEND` | no | `trace` | `trace` uses Cloud Trace v1 API; `monitoring` uses a Monitoring metric proxy |
-| `GRAPH_TIMEOUT_SECONDS` | no | `120` | Timeout in seconds for `gcp_export_architecture_graph` and `gcp_export_serverless_graph` sub-calls |
+| `GRAPH_TIMEOUT_SECONDS` | no | `120` | Outer timeout in seconds for graph exports and architecture-diagram discovery |
+| `GRAPHVIZ_DOT_PATH` | no | auto-discovered | Path to Graphviz `dot` for SVG diagrams; the official container sets `/usr/bin/dot`. Mermaid and DOT source need no executable |
 
 ---
 

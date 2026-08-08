@@ -3,7 +3,7 @@
 > An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that gives LLMs structured, safe access to your Google Cloud Platform infrastructure.
 
 **Safe by default — no configuration required:**
-- **Read-only out of the box.** 68 of 70 tools are pure reads. The two write operations require explicit human confirmation before anything changes in GCP.
+- **Read-only out of the box.** 69 of 71 tools are pure reads. The two write operations require explicit human confirmation before anything changes in GCP.
 - **Explicit cost controls.** Chargeable BigQuery cost reasoning is off until `COST_REASONING_ENABLED=true`; each query is dry-run and bytes-bounded. Cloud Recommender can be disabled with `RECOMMENDER_ENABLED=false`.
 - **Human-in-the-loop for mutations.** A two-step confirmation gate is enforced at the server level — the LLM cannot bypass it.
 
@@ -15,9 +15,10 @@
 
 Managing distributed GCP infrastructure requires juggling the Cloud Console, `gcloud` CLI, and dozens of service-specific APIs. When something goes wrong at 2 AM, piecing together logs, metrics, IAM bindings, and traffic splits across ten browser tabs is slow and error-prone.
 
-**Aura Tracker GCP is a bridge.** It exposes 70 default operations plus one opt-in cost-reasoning operation across 28 GCP service modules as MCP tools. Connect it to Claude Desktop (or any MCP-compatible host) and ask in plain language:
+**Aura Tracker GCP is a bridge.** It exposes 71 default operations plus one opt-in cost-reasoning operation across 28 GCP service modules as MCP tools. Connect it to Claude Desktop (or any MCP-compatible host) and ask in plain language:
 
 > *"Which Cloud Run services have an Aura Score below 50 and what's causing it?"*
+> *"Show my production architecture."*
 > *"Production is failing. Diagnose likely root causes and show me the evidence."*
 > *"Why did costs increase this week? Show the top offenders, new resources, idle resources, and unexpected traffic."*
 > *"Show me the Pub/Sub topics with unacknowledged message lag above 10,000."*
@@ -120,12 +121,12 @@ Restart Claude Desktop. Try: *"List my Cloud Run services."*
 | Observability | Monitoring (8), Logging (1), Coverage (1) | SLOs, traces, alerts, coverage gaps |
 | Incident response | Incident Diagnosis (1) | Correlated deployments, metrics, IAM changes, logs, dependencies, platform health |
 | FinOps | Cost Reasoning (1, opt-in) | Historical comparison, ranked drivers, new/idle resources, traffic anomalies |
-| Architecture | Topology (1), Serverless Graph (1), Architecture Graph (2) | Full project graph export |
+| Architecture | Topology (1), Serverless Graph (1), Architecture Graph & Diagrams (2) | Live Mermaid, Graphviz, or SVG diagrams plus full graph export |
 | IAM | Permissions test, bindings, service accounts | 3 tools |
 | Supply Chain | Artifact Registry, Cloud Build, Service Directory | 4 tools |
 | Advanced | GKE Workloads (5), GKE Mesh (1), Tagging (1) | Kubernetes-level visibility |
 
-70 tools by default; 71 when cost reasoning is configured. Full reference: [[Module Reference|Module-Reference]]
+71 tools by default; 72 when cost reasoning is configured. Full reference: [[Module Reference|Module-Reference]]
 
 ---
 
@@ -141,6 +142,7 @@ Restart Claude Desktop. Try: *"List my Cloud Run services."*
 | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] | `audit-security-posture`, `optimize-bigquery-costs`, `incident-response-helper` |
 | [[Incident Diagnosis\|Incident-Diagnosis]] | `gcp_incident_diagnose`, evidence scoring, scope safety, dependency checks |
 | [[Cost Reasoning\|Cost-Reasoning]] | `gcp_cost_explain`, billing-export setup, drivers, safeguards, and limitations |
+| [[Automatic Architecture Diagrams\|Automatic-Architecture-Diagrams]] | Production scoping, Mermaid, Graphviz, SVG, parameters, and examples |
 | [[MCP Resources Reference\|MCP-Resources-Reference]] | 10 built-in resources (BigQuery, Cloud Run, Storage, IAM) |
 | [[Module Reference\|Module-Reference]] | Index of all 28 module pages |
 | [[Architecture and Contributing\|Architecture-and-Contributing]] | Hexagonal architecture, adding tools |

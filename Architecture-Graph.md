@@ -9,9 +9,11 @@
 
 The Architecture Graph module exports a comprehensive, project-wide resource graph across the supported resource domains: serverless services, GKE workloads, networking, data stores, supply chain, IAM, and observability nodes — with dependency edges inferred from configuration, IAM bindings, and live telemetry (Cloud Trace + Istio/ASM).
 
-This is the most powerful single tool in the server. Use it to generate architecture diagrams, perform root-cause analysis, map compliance boundaries, or identify configuration drift.
+This module can return either the complete structured graph or an automatically scoped Mermaid, Graphviz, or SVG diagram. Use it to visualize systems, perform root-cause analysis, map compliance boundaries, or identify configuration drift.
 
 > For a faster, event-driven-only graph, see [[Serverless Graph]].
+>
+> For diagram formats, production scoping, parameters, and examples, see [[Automatic Architecture Diagrams|Automatic-Architecture-Diagrams]].
 
 ---
 
@@ -96,6 +98,12 @@ Exports the full project architecture graph in three parallel batches.
 
 **Note:** Results are cached for 5 minutes. Large projects (5+ clusters, 50+ services) may take 40–60 seconds on first call. Adjust `GRAPH_TIMEOUT_SECONDS` if needed.
 
+### `gcp_generate_architecture_diagram`
+
+Discovers the architecture graph and renders a deterministic Mermaid, Graphviz DOT, or SVG diagram. It defaults to production scope, inferred from `env`, `environment`, or `stage` labels and exact `prod`/`production` GKE namespaces. If production cannot be identified safely, it returns `needs_scope` rather than falling back to the whole project.
+
+The tool is read-only. It supports region filters, relationship depth, node caps, confidence thresholds, external endpoints, layout direction, and grouping by region, cluster, or namespace. See [[Automatic Architecture Diagrams|Automatic-Architecture-Diagrams]] for the complete parameter and output reference.
+
 ---
 
 ## Prompt Examples
@@ -104,7 +112,13 @@ Exports the full project architecture graph in three parallel batches.
 > "Export the full architecture graph for project my-project."
 
 **Architecture diagram**
-> "Export the architecture graph for project my-project and describe the top-level service groups and their inter-dependencies."
+> "Show my production architecture for project my-project."
+
+**Graphviz diagram**
+> "Show my production architecture as Graphviz, grouped by region."
+
+**Whole-project SVG**
+> "Generate an SVG diagram of the whole project."
 
 **Supply chain traceability**
 > "Which container images in project my-project were built by Cloud Build and from which Artifact Registry repositories are they pulled?"
