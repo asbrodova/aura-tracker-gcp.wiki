@@ -190,3 +190,4 @@ Infers service-to-service dependency edges from Cloud Trace span parent/child re
 | `aura` | Aura Score is built on Cloud Monitoring metrics |
 | `coverage` | Coverage analysis uses monitoring signal presence |
 | `archgraph` | Architecture Graph uses trace edges for dependency inference |
+| `cost` | Inspect the raw traffic metrics used to corroborate billing increases |

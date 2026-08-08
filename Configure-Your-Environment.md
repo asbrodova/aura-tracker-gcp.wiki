@@ -13,6 +13,14 @@
 | `ANONYMIZE_ENABLED` | no | `false` | Set `true` to enable PII scrubbing on all tool outputs |
 | `ANONYMIZE_CONFIG_PATH` | no | — | Path to YAML anonymization config file |
 | `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; set `false` to disable runtime calls (requires the API and `roles/recommender.viewer` when enabled) |
+| `COST_REASONING_ENABLED` | no | `false` | Register the read-only `gcp_cost_explain` tool; requires a detailed billing export |
+| `COST_QUERY_PROJECT_ID` | no | `GCP_PROJECT_ID` | Project that owns BigQuery cost-analysis jobs |
+| `BILLING_EXPORT_PROJECT_ID` | no | query project | Project containing the detailed billing export |
+| `BILLING_EXPORT_DATASET` | cost only | — | Dataset containing `gcp_billing_export_resource_v1_*` |
+| `BILLING_EXPORT_TABLE` | no | auto-discovered | Exact detailed export table; required when several matching tables exist |
+| `COST_REASONING_TIMEZONE` | no | `UTC` | IANA timezone for complete calendar-day comparison windows |
+| `COST_REASONING_HISTORY_DAYS` | no | `90` | Export history used for trends and first-seen classification, 14–366 days |
+| `COST_QUERY_MAX_BYTES` | no | `5368709120` | Positive maximum bytes billed per cost-analysis statement (5 GiB default) |
 | `SAFETY_ENABLED` | no | `true` | Set `false` to disable the two-step mutation confirmation gate (development only — logged as WARNING) |
 | `MCP_TRANSPORT` | no | `stdio` | Set `sse` to enable HTTP Server-Sent Events mode |
 | `PORT` | no | `8080` | HTTP port for SSE mode (Cloud Run sets this automatically) |
@@ -33,7 +41,7 @@
 
 ## Selecting Modules
 
-Omit `--modules` to start all 27 modules. Pass a comma-separated list to restrict startup:
+Omit `--modules` to start all configured modules. There are 28 module flags; the `cost` tool remains absent unless cost reasoning is explicitly enabled. Pass a comma-separated list to restrict startup:
 
 ```bash
 # All modules (default)
@@ -54,6 +62,10 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp \
 # One-call production diagnosis
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules incident
 
+# One-call historical cost explanation
+GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \
+  ./aura-tracker-gcp --modules cost
+
 # Zero tools (MCP Resources and non-module prompts still available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
@@ -71,8 +83,29 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 | `MUTATION_ROLES` | `false` | Reconcile the opt-in mutation roles |
 | `RECOMMENDER_ENABLED` | `false` in the setup script | Enable `recommender.googleapis.com` and reconcile `roles/recommender.viewer` |
 | `SERVICE_HEALTH_ENABLED` | `false` | Enable `servicehealth.googleapis.com` and reconcile `roles/servicehealth.viewer` |
+| `COST_REASONING_ENABLED` | `false` | Enable BigQuery/Cloud Asset APIs and reconcile cross-project cost-analysis roles |
 
-These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
+When the setup script enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
+
+## User Config File
+
+Cost reasoning can also be configured in `~/.aura-tracker.yaml`:
+
+```yaml
+project_id: workload-project
+
+cost_reasoning:
+  enabled: true
+  query_project_id: finops-project
+  export_project_id: finops-project
+  dataset: cloud_billing
+  table: gcp_billing_export_resource_v1_ABCDEF_123456
+  timezone: UTC
+  history_days: 90
+  max_bytes_billed: 5368709120
+```
+
+Environment variables override the corresponding YAML values. See [[Cost Reasoning|Cost-Reasoning]] for setup and IAM details.
 
 ---
 

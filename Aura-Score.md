@@ -147,3 +147,4 @@ Scores all Cloud Run services, Cloud SQL instances, BigQuery datasets, and GKE c
 | `monitoring` | Fetch the raw metrics that drive the Aura Score |
 | `gke` | Get cluster and node pool details for GKE scores |
 | `coverage` | Combine health score with observability completeness |
+| `cost` | Explain the historical spend behind current efficiency signals |

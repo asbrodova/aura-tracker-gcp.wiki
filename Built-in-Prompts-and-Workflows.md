@@ -66,6 +66,8 @@ Each finding includes the affected resource, risk description, and the exact `gc
 
 Returns a table ranked by **estimated monthly savings (highest first)**.
 
+This workflow optimizes BigQuery workloads. It does not explain historical spend across the whole project; use [[Cost Reasoning]] for project-wide billing changes, new and idle resources, and unexpected traffic.
+
 **Prompt example:**
 > "Optimize BigQuery costs for project my-project, focusing on the `analytics` dataset."
 

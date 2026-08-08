@@ -1,8 +1,8 @@
 # Module Reference
 
-All 27 modules are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools (with parameters and return values), MCP Resources, Prompt Examples, Related Modules.
+All 28 modules are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools (with parameters and return values), MCP Resources, Prompt Examples, Related Modules.
 
-Each module maps to a `--modules` flag value you pass at startup. Omit `--modules` entirely to enable all of them.
+Each module maps to a `--modules` flag value you pass at startup. Omit `--modules` to include every module whose runtime prerequisites are configured. The `cost` module still requires `COST_REASONING_ENABLED=true` and a detailed billing export.
 
 ---
 
@@ -68,6 +68,12 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 | `aura` | [[Aura Score]] | `get_aura_score`, `project_aura_summary`, `gke_get_aura_score`, `gcs_get_aura_score` | no |
 | `supplychain` | [[Supply Chain]] | `list_artifact_registry_repos`, `list_artifact_registry_images`, `list_cloud_build_triggers`, `list_service_directory` | no |
 
+## FinOps
+
+| Module flag | Page | Tools | Mutation? |
+|------------|------|-------|-----------|
+| `cost` | [[Cost Reasoning]] | `cost_explain` | no — opt-in, chargeable BigQuery reads |
+
 ---
 
 ## Using `--modules` to Limit Scope
@@ -78,6 +84,10 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules gke,monitoring
 
 # Serverless stack only
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cloudrun,functions,pubsub,eventarc,scheduler,workflows,tasks
+
+# Cost reasoning only (also requires billing-export environment configuration)
+GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \
+  ./aura-tracker-gcp --modules cost
 
 # No tools at all (resources and non-module prompts still available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none

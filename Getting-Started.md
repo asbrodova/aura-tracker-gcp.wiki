@@ -156,7 +156,7 @@ This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: tru
 
 ## Why Module Selection Matters
 
-By default, all 27 modules start and register all 70 tool definitions. Every tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
+By default, the 27 zero-configuration modules register 70 tool definitions. Cost reasoning adds the 28th module flag and a 71st tool only when its detailed billing export is explicitly configured. Every registered tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
 
 **That has a real cost:**
 
@@ -197,7 +197,8 @@ Pick the combination that matches your current task. These are starting points �
 | **GKE investigation** | `gke,gke_workloads,gke_mesh,monitoring,logging` |
 | **Health & efficiency audit** | `aura,monitoring,cloudrun` |
 | **Security & IAM review** | `iam,secretmanager,logging` |
-| **Cost optimization** | `aura,monitoring,bigquery,cloudsql` |
+| **Current efficiency optimization** | `aura,monitoring,cloudsql` |
+| **Historical cost explanation** | `cost` (also set `COST_REASONING_ENABLED=true` and billing-export configuration) |
 | **Architecture export** | `archgraph,serverlessgraph,topology` |
 | **Data stores** | `cloudsql,datastores,storage` |
 | **Observability gap analysis** | `coverage,monitoring,logging,cloudrun` |
@@ -225,3 +226,4 @@ For HTTP/SSE mode (shared/remote access or Cloud Run deployment), see [[Configur
 | All module names and what they expose | [[Module Reference\|Module-Reference]] |
 | Aura Score explained | [[Aura Score\|Aura-Score]] |
 | Built-in prompt workflows | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] |
+| Historical cost reasoning | [[Cost Reasoning\|Cost-Reasoning]] |

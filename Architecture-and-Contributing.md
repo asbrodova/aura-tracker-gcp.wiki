@@ -17,7 +17,7 @@ cmd/aura-tracker-gcp/main.go
 │  - tools/*.go                             │
 │  - prompts/                               │
 └───────────────┬───────────────────────────┘
-                │  imports only ↓
+                │  imports narrow interfaces ↓
         ports/GCPService  (interface boundary)
                 │  implemented by ↓
 ┌───────────────▼───────────────────────────┐
@@ -41,6 +41,8 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 |-------|---------|---------|
 | Safety decorator | `internal/safety/` | Wraps `GCPService`; enforces two-step confirmation for mutations |
 | Anonymization | `internal/anonymize/` | Middleware that scrubs PII from every tool result |
+| Incident reasoning | `internal/diagnostics/` | Bounded, deterministic incident correlation over a narrow data-source interface |
+| Cost reasoning | `internal/costreasoning/` | Historical comparison, deterministic drivers, optional evidence enrichment, and response caching |
 | Models | `pkg/models/` | Shared request/response structs (no GCP SDK types) |
 | Ports | `ports/` | `GCPService` interface + `DLPService` interface |
 
@@ -69,6 +71,8 @@ Follow these six steps (from `CLAUDE.md`):
 **6.** If adding a new domain, also add it to:
    - `internal/gcp/modules.go` (`moduleClientDeps`)
    - `internal/mcp/registry.go` (`AllModules`)
+
+Application-layer reasoning engines such as `internal/diagnostics` and `internal/costreasoning` must depend on narrow interfaces satisfied by `ports.GCPService`; they must not import `internal/gcp`.
 
 ### Error handling contract
 
@@ -112,4 +116,3 @@ Update `README.md` whenever you:
 - Change environment variables, prerequisites, or architecture
 
 Stage README changes in the same commit as the code that required them.
-

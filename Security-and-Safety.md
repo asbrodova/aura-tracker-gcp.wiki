@@ -150,10 +150,24 @@ Use the idempotent team-admin setup to create or reconcile the service account. 
 PROJECT_ID=my-project bash scripts/setup-iam.sh
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
+PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing bash scripts/setup-iam.sh
 PROJECT_ID=my-project MUTATION_ROLES=true bash scripts/setup-iam.sh
 ```
 
-The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
+The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. Cost reasoning enables BigQuery and Cloud Asset Inventory and reconciles its read-only cross-project roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
+
+### Additionally for Cost Reasoning
+
+| Scope | Role |
+|---|---|
+| Query project | `roles/bigquery.jobUser` |
+| Billing-export dataset | `roles/bigquery.dataViewer` |
+| Workload project | `roles/cloudasset.viewer` |
+| Workload project | `roles/serviceusage.serviceUsageConsumer` |
+| Workload project | `roles/monitoring.viewer` |
+| Workload project | `roles/recommender.viewer` (optional idle findings) |
+
+Prefer a dataset-level `roles/bigquery.dataViewer` grant in production. Full setup and limitations are documented in [[Cost Reasoning|Cost-Reasoning]].
 
 ### Additionally for Mutation Tools
 

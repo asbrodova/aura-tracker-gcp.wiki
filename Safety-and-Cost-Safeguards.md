@@ -8,11 +8,11 @@ This page covers what you get *out of the box*, before touching any environment 
 
 ## No Unexpected Bills
 
-**Short answer:** running the server will not trigger paid GCP API charges beyond your project's normal quota consumption.
+**Short answer:** chargeable BigQuery cost analysis is disabled until you explicitly opt in. Other tools call GCP services under their normal quotas and pricing.
 
-All 70 tools use standard GCP APIs (Cloud Run, GKE, Pub/Sub, Monitoring, etc.). These calls are equivalent to what you'd make in the Cloud Console or with `gcloud` — they count against your existing project quota, not a per-call billing meter.
+The 70 default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
 
-The **one exception** is Cloud Recommender, which is a paid API used to add efficiency signals to Aura Scores. Runtime integration is enabled by default when the project API and IAM access are available. Disable it explicitly when you do not want those calls:
+Cloud Recommender is a paid API used to add efficiency signals to Aura Scores. Runtime integration is enabled by default when the project API and IAM access are available. Disable it explicitly when you do not want those calls:
 
 ```bash
 # Disable Cloud Recommender calls
@@ -26,6 +26,8 @@ PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 ```
 
 The setup flag enables `recommender.googleapis.com` and grants `roles/recommender.viewer`; the runtime flag controls whether Aura Tracker calls it.
+
+Cost reasoning is the other chargeable path, and it is **disabled by default**. It runs only after you explicitly set `COST_REASONING_ENABLED=true` and configure a detailed billing export. Every BigQuery statement is dry-run first and rejected above `COST_QUERY_MAX_BYTES`; execution uses the same bytes-billed ceiling. See [[Cost Reasoning|Cost-Reasoning#Query-and-Cost-Safeguards]].
 
 ### Rate Limiting as a Cost Ceiling
 
@@ -43,7 +45,7 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 
 ## Read-Only by Default
 
-**68 of 70 tools are pure reads.** The only tools that can change GCP state are:
+**68 of the 70 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The only tools that can change GCP state are:
 
 | Tool | What it changes |
 |------|----------------|
@@ -113,6 +115,7 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. Do not use
 | Feature | Default | How to change |
 |---------|---------|--------------|
 | Cloud Recommender (paid API) | ✅ Enabled when API/IAM are available | `RECOMMENDER_ENABLED=false` |
+| Cost reasoning (BigQuery queries) | ❌ Disabled | `COST_REASONING_ENABLED=true` plus billing-export configuration |
 | PII / credential scrubbing | ❌ Disabled | `ANONYMIZE_ENABLED=true` |
 | Mutation confirmation gate (HITL) | ✅ Enabled | `SAFETY_ENABLED=false` (dev only) |
 | Secret Manager value reads | ❌ Never | Not configurable |

@@ -13,6 +13,7 @@ Most Aura Tracker GCP tools make **read-only list API calls** that are free or h
 | `archgraph` | Cloud Monitoring + Cloud Trace reads | Large projects with many services may read significant metric volume |
 | `coverage` | Cloud Monitoring + Cloud Trace + Cloud Logging reads | Coverage analysis reads signals for every compute node |
 | `aura` (with Recommender) | Cloud Recommender API | Runtime integration is on unless `RECOMMENDER_ENABLED=false`; see [Recommender pricing](https://cloud.google.com/recommender/pricing) |
+| `cost` | BigQuery query jobs | Opt-in only; two bounded statements per uncached explanation, billed according to your BigQuery pricing model |
 | Anonymization (DLP mode) | Cloud DLP | Charged per content item when `ANONYMIZE_ENABLED=true` and `mode: dlp`; local mode is free |
 
 **All other modules** (GKE, Cloud Run, Pub/Sub, IAM, Storage, Cloud SQL, Networking, etc.) call list/get APIs that are either free or counted against free tiers you are unlikely to exhaust through conversational use.
@@ -34,6 +35,10 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp \
 
 # Full feature set (default) — monitor Cloud Monitoring costs if scanning large projects
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp
+
+# Cost reasoning is absent unless explicitly enabled
+GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \
+  ./aura-tracker-gcp --modules cost
 ```
 
 ---
@@ -47,7 +52,28 @@ RECOMMENDER_ENABLED=false GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 # Use local-mode anonymization (free) instead of DLP
 ANONYMIZE_ENABLED=true ANONYMIZE_CONFIG_PATH=anonymize.yaml GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 # (in anonymize.yaml: mode: local)
+
+# Set a lower per-statement ceiling for cost reasoning (1 GiB here)
+COST_REASONING_ENABLED=true \
+BILLING_EXPORT_DATASET=cloud_billing \
+COST_QUERY_MAX_BYTES=1073741824 \
+GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cost
 ```
+
+## Cost Reasoning Query Safeguards
+
+The `cost` module is designed to make query cost visible and bounded:
+
+- disabled by default;
+- two fixed, parameterized statements per uncached analysis;
+- dry-run estimate before each statement;
+- rejection above `COST_QUERY_MAX_BYTES`;
+- the same `maximumBytesBilled` limit on execution;
+- partition-aware predicates, BigQuery-side aggregation/ranking, and bounded result rows;
+- 15-minute in-process response cache;
+- `coverage.bytes_processed` returned with every analysis.
+
+The default is 5 GiB per statement, not per complete tool call. An uncached successful call normally runs two statements, so set the ceiling according to your export size and BigQuery pricing model. See [[Cost Reasoning|Cost-Reasoning#Query-and-Cost-Safeguards]].
 
 ---
 

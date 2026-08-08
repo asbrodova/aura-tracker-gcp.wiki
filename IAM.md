@@ -47,7 +47,9 @@ Tests which IAM permissions the server's identity holds on the project. Returns 
 |------|----------|-------------|
 | `project_id` | yes | GCP project ID |
 
-**Returns:** List of `{permission, allowed}` pairs covering GKE, Cloud Run, Pub/Sub, Logging, Monitoring, IAM, and resource management permissions.
+**Returns:** List of `{permission, allowed}` pairs covering GKE, Cloud Run, Pub/Sub, Logging, Monitoring, IAM, BigQuery, Cloud Asset Inventory, Recommender, and resource management permissions on the requested project.
+
+Cross-project cost reasoning also needs permissions on the query project and billing-export dataset. This workload-project preflight cannot prove those remote grants; verify them separately as described in [[Cost Reasoning|Cost-Reasoning#Required-APIs-and-IAM]].
 
 **Use case:** Run this first when setting up the server to verify least-privilege role assignments.
 
@@ -120,3 +122,4 @@ Lists service accounts in the project.
 | `cloudrun` | Audit `roles/run.invoker` bindings on Cloud Run services |
 | `storage` | Combine bucket metadata with IAM binding audit |
 | `gke_workloads` | Match workload service accounts to their IAM roles |
+| `cost` | Preflight workload-project access used by cost enrichment |

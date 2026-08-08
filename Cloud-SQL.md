@@ -75,3 +75,4 @@ Lists Cloud SQL instances in the project.
 | `topology` | Find Cloud Run services that connect to these instances |
 | `vpcaccess` | VPC connectors that enable private IP Cloud SQL access |
 | `monitoring` | Fetch CPU utilization and connection count metrics |
+| `cost` | Correlate instance spend with idle-resource recommendations |

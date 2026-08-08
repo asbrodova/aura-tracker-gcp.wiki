@@ -76,3 +76,4 @@ Lists GCP resources bound to a tag key (and optionally a specific tag value).
 | `cloudrun` | Cross-reference Cloud Run service labels with formal tag bindings |
 | `gke` | Verify GKE cluster tag compliance |
 | `iam` | Audit which principals can manage tags on sensitive resources |
+| `cost` | Find missing allocation metadata on costly or unattributed resources |
