@@ -10,7 +10,7 @@ This page covers what you get *out of the box*, before touching any environment 
 
 **Short answer:** chargeable BigQuery cost analysis is disabled until you explicitly opt in. Other tools call GCP services under their normal quotas and pricing.
 
-The 71 default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
+The 72 default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
 
 Cloud Recommender is a paid API used to add efficiency signals to Aura Scores. Runtime integration is enabled by default when the project API and IAM access are available. Disable it explicitly when you do not want those calls:
 
@@ -45,7 +45,7 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 
 ## Read-Only by Default
 
-**69 of the 71 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The only tools that can change GCP state are:
+**70 of the 72 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The only tools that can change GCP state are:
 
 | Tool | What it changes |
 |------|----------------|
@@ -56,7 +56,8 @@ Both require a two-step human confirmation before executing (see below).
 
 ### Additional Read-Only Guarantees
 
-- **Secret Manager:** only secret metadata (name, labels, create time) is returned. Secret values are never fetched.
+- **Secret Manager:** only secret and version metadata (names, state, timestamps, rotation, expiry, and references) is returned. Secret payloads are never fetched.
+- **Security posture:** audits run in memory, cache reports for five minutes, log counts rather than finding evidence, and never apply remediation automatically. Ancestor and cluster failures reduce granular coverage instead of being reported as secure.
 - **GKE Workloads:** secret references in pod environment variables are masked in the response before the LLM sees them.
 - **No external calls:** the server makes no outbound requests except to GCP service endpoints.
 - **No data persistence:** results flow directly from GCP to your LLM. Nothing is stored outside your environment.

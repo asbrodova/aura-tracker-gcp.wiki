@@ -42,7 +42,7 @@
 
 ## Selecting Modules
 
-Omit `--modules` to start all configured modules. There are 28 module flags; the `cost` tool remains absent unless cost reasoning is explicitly enabled. Pass a comma-separated list to restrict startup:
+Omit `--modules` to start all configured modules. There are 29 module flags; the `cost` tool remains absent unless cost reasoning is explicitly enabled. Pass a comma-separated list to restrict startup:
 
 ```bash
 # All modules (default)
@@ -62,6 +62,9 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp \
 
 # One-call production diagnosis
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules incident
+
+# One-call project security posture audit
+GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules security
 
 # One-call historical cost explanation
 GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \
@@ -83,6 +86,9 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 |---|---|---|
 | `MUTATION_ROLES` | `false` | Reconcile the opt-in mutation roles |
 | `RECOMMENDER_ENABLED` | `false` in the setup script | Enable `recommender.googleapis.com` and reconcile `roles/recommender.viewer` |
+| `SECURITY_AUDIT_ENABLED` | `false` | Enable the project-audit APIs and reconcile the read-only security collector roles |
+| `SECURITY_AUDIT_FLEET_PROJECT_ID` | `PROJECT_ID` | Fleet host project receiving GKE Hub Viewer and Connect Gateway Reader |
+| `SECURITY_AUDIT_ORGANIZATION_ID` | empty | When set with security audit enabled, reconcile read-only hierarchy IAM and deny-policy roles on this organization |
 | `SERVICE_HEALTH_ENABLED` | `false` | Enable `servicehealth.googleapis.com` and reconcile `roles/servicehealth.viewer` |
 | `COST_REASONING_ENABLED` | `false` | Enable BigQuery/Cloud Asset APIs and reconcile cross-project cost-analysis roles |
 
@@ -90,7 +96,7 @@ When the setup script enables cost reasoning, also provide `BILLING_EXPORT_DATAS
 
 ## User Config File
 
-Cost reasoning can also be configured in `~/.aura-tracker.yaml`:
+Cost reasoning and time-bounded security accepted risks can be configured in `~/.aura-tracker.yaml`:
 
 ```yaml
 project_id: workload-project
@@ -104,9 +110,26 @@ cost_reasoning:
   timezone: UTC
   history_days: 90
   max_bytes_billed: 5368709120
+
+security_audit:
+  kubernetes_access: auto
+  fleet_project_id: platform-fleet
+  cluster_concurrency: 4
+  per_cluster_timeout_seconds: 20
+  max_resources_per_kind: 2000
+  suppressions:
+    - rule_id: PUB-001
+      resource: "//run.googleapis.com/projects/workload-project/locations/*/services/public-api"
+      reason: "Approved public API behind the external application load balancer"
+      owner: "platform-security@example.com"
+      expires_at: "2026-12-01T00:00:00Z"
 ```
 
-Environment variables override the corresponding YAML values. See [[Cost Reasoning|Cost-Reasoning]] for setup and IAM details.
+Security suppression resources support `*` and `?` wildcards. `rule_id`, `resource`, `reason`, and `expires_at` are mandatory; invalid entries stop startup, and expired entries no longer affect the score. Matched findings remain listed under **Suppressed accepted risks** for auditability.
+
+`kubernetes_access: auto` first attempts the cluster endpoint and falls back to Connect Gateway. Use `direct` when every control plane is reachable, `connect_gateway` to prohibit direct access, or `disabled` to skip Kubernetes resources explicitly. Skipped or inaccessible clusters remain visible as incomplete coverage; they are never interpreted as clean.
+
+Environment variables override the corresponding YAML cost values. See [[Cost Reasoning|Cost-Reasoning]] and [[Security Posture|Security-Posture]] for details.
 
 ---
 

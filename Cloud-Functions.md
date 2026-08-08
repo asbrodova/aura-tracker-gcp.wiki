@@ -93,3 +93,4 @@ Gets full configuration for a single Cloud Function.
 | `pubsub` | Find the Pub/Sub topics that trigger these functions |
 | `serverlessgraph` | Map functions in the full event-driven service graph |
 | `iam` | Audit service account permissions for function identities |
+| `security` | Correlate HTTP ingress, transport security, public IAM, and runtime identity risk |

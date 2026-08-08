@@ -144,3 +144,4 @@ See [[Security and Safety#Two-Step Confirmation Flow]].
 | `gke_mesh` | Inspect Istio/ASM service-to-service traffic topology |
 | `monitoring` | Fetch raw CPU/memory metrics for cluster nodes |
 | `aura` | Get composite health/efficiency score for GKE clusters |
+| `security` | Audit cluster/node identity configuration and enrich it with Kubernetes KSA/GSA mappings |

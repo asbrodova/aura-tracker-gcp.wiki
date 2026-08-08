@@ -52,7 +52,7 @@ Lists all workloads (Deployments, StatefulSets, DaemonSets, CronJobs, Jobs) acro
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
 
-**Returns:** Workload name, kind, namespace, replicas (desired/ready/available), container images, service account, secret references.
+**Returns:** Workload name, kind, namespace, replicas (desired/ready/available), container images, service account, service-account-token automount override, and secret references.
 
 ---
 
@@ -88,7 +88,7 @@ Lists Kubernetes Services across namespaces.
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
 
-**Returns:** Service name, namespace, type (ClusterIP/NodePort/LoadBalancer), selector, ports, NEG annotations.
+**Returns:** Service name, namespace, type (ClusterIP/NodePort/LoadBalancer), selector, ports, external/load-balancer addresses, source ranges, load-balancer class, traffic policy, internal/external indicator, and NEG annotations.
 
 ---
 
@@ -105,7 +105,7 @@ Lists Ingress resources and Gateway API HTTPRoutes.
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
 
-**Returns:** Ingress name, namespace, hosts, TLS configuration, routing rules, load balancer IP.
+**Returns:** Ingress or HTTPRoute name, namespace, hosts, TLS/plaintext configuration, routing rules, load-balancer addresses, ingress class, default backend, and parent Gateways.
 
 ---
 
@@ -153,3 +153,15 @@ Lists NetworkPolicy resources controlling pod-to-pod traffic.
 | `gke_mesh` | Service-to-service traffic topology via Istio/ASM |
 | `networking` | NEGs and load balancers fronting GKE Services |
 | `iam` | Service account bindings for workload identity |
+
+## Security Posture Integration
+
+The `security` module reuses these Kubernetes resources in a bounded project-wide collector. For every cluster it:
+
+1. Tries the direct Kubernetes API and, in `auto` mode, falls back to Connect Gateway.
+2. Classifies external `LoadBalancer`/`externalIP` Services, Ingresses, Gateways, and HTTPRoutes.
+3. Correlates Service selectors and route backends with workload KSAs.
+4. Inventories Kubernetes ServiceAccounts and the workloads that use them.
+5. Resolves direct KSA principals, namespace grants, annotated GSAs, impersonation bindings, and GSA roles—including cross-project targets when readable.
+
+Each access path, resource kind, cluster, and target GSA has its own coverage unit. Private or RBAC-denied clusters therefore lower coverage instead of disappearing. The required read-only ClusterRole and Connect Gateway setup are documented in [[Project Security Posture|Security-Posture#Required-APIs-and-IAM]].

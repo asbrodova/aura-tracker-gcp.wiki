@@ -150,11 +150,23 @@ Use the idempotent team-admin setup to create or reconcile the service account. 
 PROJECT_ID=my-project bash scripts/setup-iam.sh
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
+PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing bash scripts/setup-iam.sh
 PROJECT_ID=my-project MUTATION_ROLES=true bash scripts/setup-iam.sh
 ```
 
-The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. Cost reasoning enables BigQuery and Cloud Asset Inventory and reconciles its read-only cross-project roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
+The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. Security audit setup enables the read-only project/fleet APIs and roles; complete ancestor IAM/deny coverage additionally requires `SECURITY_AUDIT_ORGANIZATION_ID`, while Kubernetes evidence requires the read-only RBAC template. Cost reasoning enables BigQuery and Cloud Asset Inventory and reconciles its read-only cross-project roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
+
+### Additionally for Security Posture
+
+| Scope | Role or control |
+|---|---|
+| Audited project | `roles/cloudasset.viewer`, `roles/iam.serviceAccountViewer`, `roles/secretmanager.viewer`, `roles/compute.viewer`, `roles/cloudfunctions.viewer` |
+| Fleet host | `roles/gkehub.viewer`, `roles/gkehub.gatewayReader` |
+| Organization, optional | `roles/iam.securityReviewer`, `roles/iam.denyReviewer`, `roles/browser` |
+| Each cluster | `clusterrole/aura-security-auditor` from `deploy/security-audit-rbac.yaml.tmpl` |
+
+These grants are read-only. Connect Gateway also needs its generated impersonation policy; see [[Project Security Posture|Security-Posture#Required-APIs-and-IAM]].
 
 ### Additionally for Cost Reasoning
 

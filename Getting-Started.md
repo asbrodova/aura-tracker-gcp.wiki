@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Go 1.22+** — [install](https://go.dev/dl/) (only needed if installing via Go toolchain or building from source)
+- **Go 1.26+** — [install](https://go.dev/dl/) (only needed if installing via Go toolchain or building from source)
 - **A GCP project** with billing enabled
 - **`gcloud` CLI** — [install](https://cloud.google.com/sdk/docs/install)
 - **An MCP-compatible host** — Claude Desktop, VS Code with an MCP extension, or any stdio MCP client
@@ -85,6 +85,13 @@ PROJECT_ID=my-project bash scripts/setup-iam.sh
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
 
+# Complete project security collectors, including Connect Gateway fallback
+PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true bash scripts/setup-iam.sh
+
+# Optional: allow an organization admin to add read-only ancestor IAM/deny access
+PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true \
+  SECURITY_AUDIT_ORGANIZATION_ID=123456789 bash scripts/setup-iam.sh
+
 # Or manually
 gcloud iam service-accounts create aura-tracker \
   --display-name="Aura Tracker GCP" \
@@ -101,7 +108,7 @@ gcloud iam service-accounts keys create key.json \
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
 ```
 
-Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account and reconciles requested roles on every run. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` also enable their respective APIs; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: a false or omitted flag does not disable an API or revoke access.
+Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account and reconciles requested roles on every run. `SECURITY_AUDIT_ENABLED=true` adds the read-only project and fleet roles; Kubernetes object inspection also requires the RBAC template documented in [[Security Posture|Security-Posture#Required-APIs-and-IAM]]. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` enable their respective APIs; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: a false or omitted flag does not disable an API or revoke access.
 
 ---
 
@@ -144,6 +151,10 @@ What is the Aura Score summary for project my-project?
 Show me recent ERROR logs for project my-project
 ```
 
+```
+I need a project security audit. Show Critical, High, Medium, Low, the score, and any coverage gaps.
+```
+
 If you get a permissions error, verify your setup:
 
 ```
@@ -156,7 +167,7 @@ This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: tru
 
 ## Why Module Selection Matters
 
-By default, the 27 zero-configuration modules register 70 tool definitions. Cost reasoning adds the 28th module flag and a 71st tool only when its detailed billing export is explicitly configured. Every registered tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
+By default, the 28 zero-configuration modules register 72 tool definitions, including the project security audit. Cost reasoning adds the 29th module flag and a 73rd tool only when its detailed billing export is explicitly configured. Every registered tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
 
 **That has a real cost:**
 

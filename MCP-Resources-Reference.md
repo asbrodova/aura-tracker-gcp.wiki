@@ -110,7 +110,7 @@ A summary of objects in a Cloud Storage bucket (configuration summary, not a ful
 
 ## Using Resources in Practice
 
-Resources are most useful when the LLM needs persistent context across a multi-step workflow. For example, the `audit-security-posture` prompt reads `gcp://{project}/iam/my-permissions` first to understand what the server can see before calling any tools.
+Resources are most useful when the LLM needs persistent context across a multi-step workflow. For example, an operator can read `gcp://{project}/iam/my-permissions` to diagnose the server identity's access. The `audit-security-posture` prompt instead calls `gcp_project_security_audit` directly so its findings and coverage are computed deterministically.
 
 You can also explicitly direct the LLM to read a resource:
 

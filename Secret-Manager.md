@@ -77,3 +77,4 @@ Lists secrets in the project.
 | `topology` | `gcp_get_service_topology` discovers which Cloud Run services reference each secret |
 | `iam` | Audit which service accounts have `secretmanager.versions.access` on sensitive secrets |
 | `cloudrun` | Find Cloud Run services that mount secrets as volumes or env vars |
+| `security` | Check public/inherited access, enabled versions, overdue rotation, and referenced secrets without schedules |

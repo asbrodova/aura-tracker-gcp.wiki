@@ -1,6 +1,6 @@
 # Built-in Prompts & Workflows
 
-Aura Tracker GCP ships three **MCP Prompt Templates** — structured multi-step workflows that guide the LLM through common operational tasks. Unlike tools (which return raw data), prompts chain multiple tool calls into a coherent analysis with a narrative conclusion.
+Aura Tracker GCP ships three **MCP Prompt Templates** — structured workflows that guide the LLM through common operational tasks. Unlike tools, prompts define how to invoke and present a capability; a prompt may orchestrate several data sources or call one deterministic analysis tool.
 
 Invoke a prompt by name in your LLM host:
 
@@ -12,7 +12,7 @@ or, if the host exposes a prompt picker, select it from the list.
 
 ## `audit-security-posture`
 
-**Purpose:** Surface IAM and network security vulnerabilities in a GCP project with severity-ranked findings and remediation commands.
+**Purpose:** Run the deterministic project security auditor and present its severity-ranked findings, score, recommendations, and coverage gaps without inventing evidence.
 
 **Parameters:**
 
@@ -23,21 +23,25 @@ or, if the host exposes a prompt picker, select it from the list.
 
 **What the LLM does:**
 
-1. Reads `gcp://{project}/iam/my-permissions` to check the server's own permissions and note any audit gaps.
-2. Calls `gcp_iam_test_permissions` to inspect IAM bindings — flags primitive Owner/Editor roles on non-admin principals, service accounts with excessive scope, and `allUsers`/`allAuthenticatedUsers` bindings.
-3. Calls `gcp_cloudrun_list_services` across all regions — flags services with ingress set to `all` (publicly reachable without IAP).
-4. Synthesizes a structured report:
+1. Calls `gcp_project_security_audit` exactly once with the requested project.
+2. Preserves the tool's deterministic score, severity, evidence, and confidence instead of reclassifying findings.
+3. Presents every severity section, prioritized remediation, and any partial or failed coverage explicitly:
 
 ```
-CRITICAL  Public + unauthenticated exposure; primitive Owner/Editor on external identities
-HIGH      Public ingress without IAP; overly broad service account roles
-MEDIUM    Missing resource labels; unused service accounts; no org policy constraints
+Score      0–100 when IAM and at least 60% of weighted coverage succeeded; otherwise unscored
+CRITICAL   Immediate compromise or broad public exposure
+HIGH       Exploitable access, credentials, network, or workload-identity weakness
+MEDIUM     Material hardening gap
+LOW        Hygiene or defense-in-depth issue
+Coverage   Complete, partial, skipped, and failed collectors
 ```
 
-Each finding includes the affected resource, risk description, and the exact `gcloud` or Terraform remediation.
+The underlying tool audits inherited organization/folder/project IAM and deny policies, service accounts and keys, Secret Manager metadata, public Cloud Run/Functions and GKE endpoints, effective classic and policy firewalls, KSA/GSA Workload Identity mappings, and available Active Assist recommendations. Time-bounded accepted-risk suppressions remain visible after the active findings. It never reads secret payloads and never mutates project state. See [[Security Posture|Security-Posture]] for scoring, per-scope coverage, Kubernetes access, and permissions.
 
 **Prompt example:**
 > "Audit the security posture of project my-project, focusing only on IAM."
+
+Natural requests do not need to match the prompt name exactly. Phrases such as *"I need a project audit"*, *"Is my GCP setup secure?"*, and *"Give me a security score"* route to the same audit tool when the `security` module is enabled.
 
 ---
 

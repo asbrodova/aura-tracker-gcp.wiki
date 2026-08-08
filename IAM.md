@@ -123,3 +123,15 @@ Lists service accounts in the project.
 | `storage` | Combine bucket metadata with IAM binding audit |
 | `gke_workloads` | Match workload service accounts to their IAM roles |
 | `cost` | Preflight workload-project access used by cost enrichment |
+
+## Security Posture Integration
+
+The `security` module performs a broader IAM assessment than the three interactive IAM tools on this page. A project audit:
+
+- walks the project parent chain and reads organization and folder allow policies;
+- collects IAM v2 deny policies at every readable hierarchy scope;
+- preserves binding conditions and distinguishes direct from inherited evidence;
+- correlates public or privileged grants with Secret Manager, serverless endpoints, service accounts, and Kubernetes identities;
+- checks direct KSA principals, namespace principal sets, and legacy KSA-to-GSA impersonation bindings.
+
+Ancestor access is deliberately explicit. If an organization or folder policy cannot be read, the report records that exact scope as partial instead of treating the missing policy as safe. See [[Project Security Posture|Security-Posture#Required-APIs-and-IAM]].

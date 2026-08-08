@@ -165,3 +165,14 @@ Lists Private Service Connect consumer endpoints.
 | `gke` | Find GKE cluster network and subnetwork configuration |
 | `vpcaccess` | Find Serverless VPC Access connectors on the same networks |
 | `archgraph` | Include networking in the full architecture graph |
+
+## Security Posture Integration
+
+The inventory tools above list network resources directly. The `security` module additionally calls Compute Engine's effective-firewall endpoints and evaluates the resulting order across:
+
+- hierarchical firewall policies;
+- global and regional network firewall policies;
+- system policy layers;
+- classic VPC firewall rules.
+
+It flags world-wide ingress, sensitive administrative/database ports, missing logging, and obsolete allows that are demonstrably shadowed by an earlier deny. Ordering is derived from effective policy responses rather than reconstructed from independent lists. See [[Project Security Posture|Security-Posture#Audit-Domains]].

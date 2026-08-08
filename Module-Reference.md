@@ -1,6 +1,6 @@
 # Module Reference
 
-All 28 modules are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools (with parameters and return values), MCP Resources, Prompt Examples, Related Modules.
+All 29 modules are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools (with parameters and return values), MCP Resources, Prompt Examples, Related Modules.
 
 Each module maps to a `--modules` flag value you pass at startup. Omit `--modules` to include every module whose runtime prerequisites are configured. The `cost` module still requires `COST_REASONING_ENABLED=true` and a detailed billing export.
 
@@ -56,6 +56,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 | Module flag | Page | Tools | Mutation? |
 |------------|------|-------|-----------|
 | `iam` | [[IAM]] | `test_permissions`, `get_resource_bindings`, `list_service_accounts` | no |
+| `security` | [[Project Security Posture\|Security-Posture]] | `project_security_audit` — hierarchy, effective firewall, GKE exposure, KSA/GSA mappings, score | no |
 | `tagging` | [[Resource Tagging]] | `list_resources` | no |
 
 ## Architecture & Intelligence
