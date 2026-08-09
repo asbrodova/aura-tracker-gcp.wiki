@@ -103,7 +103,9 @@ Updates the traffic split percentages across revisions. **Mutation — requires 
 
 **Returns (dry_run=true):** Human-readable change description, `plan_id`, `expires_in` (10 minutes).
 
-**Returns (confirmed):** Before/after traffic split comparison.
+**Returns (confirmed):** Final before/after traffic split after the Cloud Run long-running operation completes.
+
+Traffic must contain unique, existing revision names; every percentage must be from 1–100 and the total must equal 100. Ordering alone does not count as a change. The preview records the service etag, and confirmation is rejected if the service changed before execution.
 
 See [[Security and Safety#Two-Step Confirmation Flow]] for the full confirmation workflow.
 

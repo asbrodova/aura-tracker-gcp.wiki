@@ -113,8 +113,11 @@ Resizes a GKE node pool. **Mutation — requires two-step confirmation.**
 | `dry_run` | no | `true` → preview only (Step 1) |
 | `confirm_plan_id` | no | Plan ID from dry-run (Step 2) |
 
-**Returns (dry_run=true):** Description of the resize, `plan_id`, `expires_in`.
-**Returns (confirmed):** Previous count, new count, node pool name.
+**Returns (dry_run=true):** Current and requested count, description, `plan_id`, and `expires_in`. If the requested count already matches, `no_change_needed: true` is returned and no plan is created.
+
+**Returns (confirmed):** Previous count, requested count, node pool name, and the submitted GKE `operation_name`.
+
+Confirmation re-reads the node pool and compares its current count with the preview. If it changed in the meantime, the request is rejected and must be previewed again.
 
 See [[Security and Safety#Two-Step Confirmation Flow]].
 

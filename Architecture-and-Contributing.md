@@ -9,6 +9,8 @@ Aura Tracker GCP follows the [Hexagonal Architecture](https://alistair.cockburn.
 ```
 cmd/aura-tracker-gcp/main.go
         │
+        ├── SSE auth / request limits / graceful shutdown
+        │
         ▼
 ┌───────────────────────────────────────────┐
 │  internal/mcp/          (protocol layer)  │
@@ -40,11 +42,20 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 | Layer | Package | Purpose |
 |-------|---------|---------|
 | Safety decorator | `internal/safety/` | Wraps `GCPService`; enforces two-step confirmation for mutations |
-| Anonymization | `internal/anonymize/` | Middleware that scrubs PII from every tool result |
+| Request metadata | `internal/requestmeta/` | Carries authenticated principal, MCP session, actor, and correlation IDs without coupling application packages to HTTP |
+| Anonymization | `internal/anonymize/` | Fail-closed scrubbing for results, structured content, errors, resources, and prompts |
 | Incident reasoning | `internal/diagnostics/` | Bounded, deterministic incident correlation over a narrow data-source interface |
 | Cost reasoning | `internal/costreasoning/` | Historical comparison, deterministic drivers, optional evidence enrichment, and response caching |
 | Models | `pkg/models/` | Shared request/response structs (no GCP SDK types) |
 | Ports | `ports/` | `GCPService` interface + `DLPService` interface |
+
+### Boundary invariants
+
+- The environment wrapper validates project IDs and project-bearing resource names before adapter calls. A configured environment cannot be used to escape into another project.
+- SSE authentication lives at the transport boundary. The safety layer consumes only request metadata and remains transport-independent.
+- Mutation previews are stored in memory with TTL, capacity, owner/session scope, and an execution lease. Adapter methods independently enforce state-version guards.
+- Graph collection caches immutable supersets; request-specific filtering/truncation occurs afterward and rebuilds edge/group references.
+- Adapter construction cleans up partially initialized clients, and `Close` is safe to call more than once. `main` returns errors through `run()` so deferred cleanup executes before process exit.
 
 ---
 
@@ -59,12 +70,16 @@ Follow these six steps (from `CLAUDE.md`):
 **3.** Implement the method on `gcpAdapter` in `internal/gcp/<domain>.go`
    - Call `a.rateWait(ctx, "domain.Method")` first
    - Call `a.withTimeout(ctx)` and `defer cancel()`
+   - Exhaust paginated APIs rather than returning only their first page
+   - Bound any regional or per-resource fan-out and return partial collection errors explicitly
    - Wrap errors with `wrapGCPError("domain.Method", err)`
 
 **4.** Create the tool definition + handler in `internal/mcp/tools/<domain>.go`
    - Use `mcp.NewTypedToolHandler(t.handlerFunc)` for automatic arg binding
    - Call `handleServiceError(toolName, err)` on service errors
    - Declare `mcp.Required()` parameters before optional ones — declaration order becomes JSON Schema order
+   - Put numeric/string/array bounds in the JSON Schema and repeat essential validation at the adapter boundary
+   - Return structured JSON for structured responses; do not format Go structs with `%+v`
 
 **5.** Add the tool to `GetTools()` on the domain's `*Tools` struct
 
@@ -73,6 +88,8 @@ Follow these six steps (from `CLAUDE.md`):
    - `internal/mcp/registry.go` (`AllModules`)
 
 Application-layer reasoning engines such as `internal/diagnostics` and `internal/costreasoning` must depend on narrow interfaces satisfied by `ports.GCPService`; they must not import `internal/gcp`.
+
+For a new mutation, add the method to `SafetyDecorator`, store the exact preview request, bind its plan to `requestmeta`, add a server-side drift/version guard, and test dry-run side effects, replay, concurrent confirmation, failed-execution retry, and no-op behavior.
 
 ### Error handling contract
 

@@ -2,20 +2,32 @@
 
 > For a high-level overview of what's safe by default with no configuration, see [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]. This page covers technical implementation details: HITL flow, PII scrubbing, rate limits, and IAM roles.
 
-Aura Tracker GCP is designed on the principle that **the LLM proposes, you approve**. No mutation reaches GCP without an explicit human confirmation step.
+Aura Tracker GCP is designed on the principle that **the LLM proposes, you approve**. With the default safety configuration, no mutation reaches GCP without an explicit human confirmation step.
+
+## SSE Caller Authentication
+
+SSE has two independent identities:
+
+- **Caller identity:** a Google ID token sent as an `Authorization: Bearer` header and validated against `MCP_AUTH_AUDIENCE`.
+- **GCP identity:** Application Default Credentials or a service account used by the server for Google Cloud API calls.
+
+`MCP_AUTH_MODE=required` is the default. An optional `MCP_AUTH_ALLOWED_EMAILS` allowlist requires a verified email claim and rejects callers outside the list. The validated subject/email is propagated into mutation audit records and used to bind confirmation plans to the caller and MCP session.
+
+Authentication can be disabled only for a loopback `MCP_BASE_URL`; in that mode the listener binds to `127.0.0.1`. Any non-loopback base URL must use HTTPS. Tokens in query parameters are never accepted. See [[Configure Your Environment|Configure-Your-Environment#enabling-authenticated-sse-mode]].
 
 ---
 
 ## Human-in-the-Loop Mutations
 
-Two tools can change GCP state:
+Two default tools can change GCP state, and a third opt-in tool can write recommendation rows to BigQuery:
 
 | Tool | What it changes |
 |------|----------------|
 | `gcp_gke_scale_deployment` | GKE node pool size |
 | `gcp_cloudrun_update_traffic` | Cloud Run traffic split percentages |
+| `gcp_export_recommendations_to_bq` | BigQuery table creation and recommendation-row inserts; registered only when explicitly enabled |
 
-Both are protected by a **two-step confirmation flow** enforced at the server level — the LLM cannot bypass it.
+All registered mutations are protected by a **two-step confirmation flow** enforced at the server level — the LLM cannot bypass it.
 
 ---
 
@@ -26,7 +38,7 @@ Step 1 — Preview
 ─────────────────────────────────────────────────
   LLM calls tool with dry_run=true
         ↓
-  Server previews the change (no GCP API call made)
+  Server performs read-only discovery and previews the change (no write API call)
   Returns: plan_id, human-readable description, expires_in=10min
         ↓
   LLM presents the preview to YOU
@@ -37,9 +49,11 @@ Step 2 — Execute (only after your explicit approval)
 ─────────────────────────────────────────────────
   LLM calls tool with confirm_plan_id=<plan_id>
         ↓
-  Server validates the plan (not expired, not already used)
-  Atomically consumes the plan (single-use)
+  Server rejects expired, in-use, or previously consumed plans,
+  then leases the valid plan
+  Re-checks mutation-relevant state for drift
   Executes the mutation against GCP
+  Consumes the plan after success; releases it for retry after an API failure
   Logs confirmation at WARN level with full audit context
 ```
 
@@ -48,9 +62,12 @@ Step 2 — Execute (only after your explicit approval)
 **Key safety properties:**
 
 - Plans expire after **10 minutes**. A stale `plan_id` is rejected with an actionable error message.
-- Each `plan_id` is **single-use** — atomically consumed on confirmation, preventing replay attacks.
-- Both dry-run and confirmation are logged. Log entries include project, resource, previous state, and requested change.
-- `SAFETY_ENABLED=false` disables the confirmation gate. Use only in development environments — the server logs a WARNING on startup when this flag is set.
+- Each `plan_id` is **single-use after successful execution** and is leased during execution, preventing concurrent replay. A failed GCP call releases the lease so the same approved operation can be retried before expiry.
+- Execution uses the parameters stored during preview, not replacement values supplied at confirmation time.
+- GKE node count and Cloud Run etag are checked again before execution. If relevant state changed after preview, confirmation is rejected and a new preview is required.
+- Under authenticated SSE, plans are scoped to the validated caller and MCP session. A different caller or session cannot confirm the plan.
+- Both dry-run and confirmation are logged. Logs include actor, correlation ID, project, target, and before/after details.
+- `SAFETY_ENABLED=false` is limited to local stdio development. The server refuses it with SSE.
 
 ---
 
@@ -68,7 +85,7 @@ For a single environment without an alias, the project ID can be returned. Set `
 
 ## PII Scrubbing (Anonymization Engine)
 
-The anonymization engine runs as **middleware on every tool result**, applied before the LLM sees the output. It is **off by default**.
+The anonymization engine is applied to successful tool results, structured content, errors, MCP resources, and prompts before output leaves the server. It is **off by default**.
 
 ### Enable
 
@@ -95,6 +112,8 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 | `gcp_api_key` | GCP API keys (39-char `AIza…` prefix) |
 
 Custom patterns can be appended via the `patterns:` list in your YAML config.
+
+When DLP mode is enabled, the configured environment project—not caller-supplied cross-project input—is used for inspection. Oversized DLP content, DLP failures, and structured serialization failures are fail-closed: Aura Tracker returns an error rather than leaking the uninspected original. In `both` mode, local and DLP audit findings are merged.
 
 ### Stable Token Replacement
 
@@ -131,7 +150,7 @@ These protect your GCP quota and prevent runaway costs from a looping agent.
 
 ## Least-Privilege IAM Guide
 
-Aura Tracker GCP needs **read permissions** for almost all tools. Only the two mutation tools need write access.
+Aura Tracker GCP needs **read permissions** for almost all tools. The two default mutations need write access; the optional recommendation export additionally needs dataset-scoped BigQuery write permissions.
 
 ### Read-Only Role Set
 
@@ -200,6 +219,8 @@ roles/container.nodePoolAdmin     # gcp_gke_scale_deployment
 roles/run.admin                   # gcp_cloudrun_update_traffic
 ```
 
+For `gcp_export_recommendations_to_bq`, grant permission to list recommendations and create/insert tables in only the destination dataset. See [[Recommender BigQuery Export|Recommender-BigQuery-Export]].
+
 ### Verify Effective Permissions
 
 Before relying on the server, run:
@@ -219,7 +240,8 @@ This calls `gcp_iam_test_permissions`, which returns a per-permission `allowed: 
 | Never | Why |
 |-------|-----|
 | Reads Secret Manager values | Only secret metadata (name, labels, create time) is fetched |
-| Stores data externally | Results flow directly from GCP to your LLM; nothing is persisted outside your environment |
+| Persists tool results in server storage | Results may be cached briefly in bounded process memory, but are not written to durable server storage |
 | Executes mutations without a confirmed `plan_id` | The `SafetyDecorator` in `internal/safety/decorator.go` enforces this at the port boundary |
+| Lets a configured environment operate on another project | Project IDs, GCP URNs, and project-bearing resource paths are validated before adapter calls; bucket ownership is verified for Storage/IAM reads |
 | Initializes unused GCP clients | Only clients needed for your enabled `--modules` set are instantiated, minimizing the OAuth token scope |
-| Contacts any endpoint outside GCP APIs | The server makes no outbound calls except to GCP service endpoints |
+| Accepts anonymous public SSE traffic by default | Google ID-token authentication is required; unauthenticated mode is loopback-only |

@@ -7,7 +7,9 @@
 
 ## Overview
 
-The Architecture Graph module exports a comprehensive, project-wide resource graph across the supported resource domains: serverless services, GKE workloads, networking, data stores, supply chain, IAM, and observability nodes — with dependency edges inferred from configuration, IAM bindings, and live telemetry (Cloud Trace + Istio/ASM).
+The Architecture Graph module exports a comprehensive, project-wide resource graph across the supported resource domains: serverless services, GKE workloads, networking, data stores, supply chain, IAM service-account inventory, and observability nodes. Dependency edges are inferred from resource configuration, Kubernetes selectors, Cloud Trace, and Istio/ASM telemetry.
+
+IAM service accounts are collected as nodes, but the production collector does not currently fetch resource IAM policies for graph-edge inference. The export therefore does not claim permission-derived workload-to-resource relationships. VPC Flow Logs are likewise not a supported edge source.
 
 This module can return either the complete structured graph or an automatically scoped Mermaid, Graphviz, or SVG diagram. Use it to visualize systems, perform root-cause analysis, map compliance boundaries, or identify configuration drift.
 
@@ -71,32 +73,36 @@ Exports the full project architecture graph in three parallel batches.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `region` | no | Filter to a specific region |
-| `max_nodes` | no | Cap on nodes returned |
-| `include_observability` | no | Include trace and mesh edges (default: `true`) |
+| `regions` | no | Unique array of regions to include |
+| `include_external` | no | Include inferred endpoints outside the project (default: `false`) |
+| `max_depth` | no | Relationship depth from each component entrypoint, 0–100; `0` is unlimited |
+| `max_nodes` | no | Hard cap from 0–10,000; `0` is unlimited |
+| `lookback_hours` | no | Trace and mesh evidence window, 1–720 hours (default: 168) |
 
 **Execution:**
 
 | Batch | What it discovers |
 |-------|------------------|
-| Batch 1 (20 parallel listers) | Cloud Run, Cloud Functions, GKE clusters, Pub/Sub, Cloud SQL, BigQuery, Spanner, AlloyDB, Firestore, Memorystore, Artifact Registry, Cloud Build, Service Directory, Load Balancers, VPCs, Eventarc, Scheduler, Workflows, Tasks, Service Accounts |
-| Batch 2 (per-cluster parallel) | GKE Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, Services, Ingresses |
+| Batch 1 (bounded parallel listers) | Cloud Run, Cloud Functions, GKE clusters, Pub/Sub, Cloud SQL, BigQuery, Spanner, AlloyDB, Firestore, Memorystore, Artifact Registry, Cloud Build, Service Directory, Load Balancers, VPCs, Eventarc, Scheduler, Workflows, Tasks, Service Accounts |
+| Batch 2 (per-cluster bounded parallel) | GKE Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, Services, Ingresses and HTTPRoutes |
 | Batch 3 (observability) | Cloud Trace span dependency edges, Istio/ASM mesh telemetry edges |
 
 **Edge inference:**
 
 | Evidence source | Edge type |
 |----------------|-----------|
-| K8s Service selectors → pod labels | `deployed_on` |
-| Cloud SQL annotation on Cloud Run | `connects_to` |
+| K8s Service selectors → workload labels, scoped to cluster and namespace | `exposes` |
 | Pub/Sub push subscription endpoint matches service URL | `subscribes_to` |
-| IAM binding (service account → resource) | `bound_to_sa` |
+| Compute backend and NEG configuration | `routes_to` / `load_balanced_by` |
+| Container image and build-trigger configuration | `stored_in` / `built_by` |
 | Cloud Trace parent/child spans | `trace_calls` |
 | Istio/ASM telemetry | `mesh_calls` |
 
 **Returns:** JSON graph with nodes (URN, kind, name, region, labels, image, service account), typed directed edges (with evidence type and confidence), and hierarchical groups (project → region → network → cluster/namespace).
 
-**Note:** Results are cached for 5 minutes. Large projects (5+ clusters, 50+ services) may take 40–60 seconds on first call. Adjust `GRAPH_TIMEOUT_SECONDS` if needed.
+**Correctness and resilience:** Names are resolved only when a match is unique within the available cluster/location/namespace provenance; ambiguous trace or mesh names are skipped instead of being connected arbitrarily. Region and cluster fan-out is bounded, paginated APIs are exhausted, collector failures are returned in `errors`, and nodes/edges/groups are deterministic. `max_nodes` truncation rebuilds edges and groups so every reference still points to a returned node.
+
+Results are cached for 5 minutes by project, normalized region set, and lookback window. Concurrent identical cold requests share one collection. Presentation options such as `include_external`, depth, and node cap are applied to an immutable cached superset, preventing one caller's filtered view from contaminating another. Large projects may take 40–60 seconds on the first call; adjust `GRAPH_TIMEOUT_SECONDS` if needed.
 
 ### `gcp_generate_architecture_diagram`
 

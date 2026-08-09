@@ -45,14 +45,15 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 
 ## Read-Only by Default
 
-**70 of the 72 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The only tools that can change GCP state are:
+**70 of the 72 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. Two default tools can change GCP state; an additional BigQuery export mutation can be registered explicitly:
 
 | Tool | What it changes |
 |------|----------------|
 | `gcp_gke_scale_deployment` | GKE node pool size |
 | `gcp_cloudrun_update_traffic` | Cloud Run traffic split percentages |
+| `gcp_export_recommendations_to_bq` *(opt-in)* | BigQuery table creation and active-recommendation inserts |
 
-Both require a two-step human confirmation before executing (see below).
+Every registered mutation requires the same two-step human confirmation before executing (see below).
 
 ### Additional Read-Only Guarantees
 
@@ -66,10 +67,10 @@ Both require a two-step human confirmation before executing (see below).
 
 ## Human-in-the-Loop: Mutation Confirmation
 
-The two mutation tools above are protected by a mandatory two-step confirmation flow enforced at the server level. The LLM **cannot bypass it**.
+Every mutation listed above is protected by a mandatory two-step confirmation flow enforced at the server level. The LLM **cannot bypass it**.
 
 ```
-Step 1 — Preview (no GCP call made)
+Step 1 — Preview (read-only GCP discovery; no write call)
 ──────────────────────────────────────────────────────
   You ask the LLM: "Scale the api-gateway node pool to 5 nodes"
         ↓
@@ -88,17 +89,22 @@ Step 2 — Execute (only after your explicit approval)
         ↓
   LLM calls tool with confirm_plan_id=<plan_id>
         ↓
-  Server validates: plan exists, not expired, not already used
-  Atomically consumes the plan (single-use — prevents replay)
+  Server validates: plan exists, belongs to this caller/session,
+                    is not expired, and is not already in use
+  Re-checks current mutation state for drift
   Executes the mutation against GCP
+  Consumes the plan only after success
   Logs the confirmation with full audit context
 ```
 
 **Key safety properties of this flow:**
 
 - Plans expire after **10 minutes**. A stale `plan_id` is rejected.
-- Each `plan_id` is **single-use** — consumed on confirmation, so it cannot be replayed.
-- Both the dry-run and the confirmation are logged with project, resource, and previous state.
+- Each `plan_id` is leased while executing and **single-use after success**, so concurrent or completed replay is rejected. A failed API call releases it for a bounded retry before expiry.
+- Execution uses the exact request stored by the preview. Confirmation-time replacement parameters are ignored.
+- If GKE node count or Cloud Run etag changed after preview, execution stops and requires a fresh plan.
+- Authenticated SSE binds plans to the validated actor and MCP session.
+- Dry-run and confirmation logs include actor, correlation ID, project, resource, and before/after state.
 - If current state already matches desired state, the tool returns `no_change_needed: true` without executing anything.
 
 ### Disabling the Confirmation Gate (Development Only)
@@ -107,7 +113,7 @@ Step 2 — Execute (only after your explicit approval)
 SAFETY_ENABLED=false GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 ```
 
-The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. Do not use in production.
+The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. This override is accepted only with stdio; startup fails if it is combined with SSE.
 
 ---
 
@@ -116,9 +122,11 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. Do not use
 | Feature | Default | How to change |
 |---------|---------|--------------|
 | Cloud Recommender (paid API) | ✅ Enabled when API/IAM are available | `RECOMMENDER_ENABLED=false` |
+| Recommendation BigQuery export | ❌ Disabled | `RECOMMENDER_BQ_EXPORT_ENABLED=true` |
 | Cost reasoning (BigQuery queries) | ❌ Disabled | `COST_REASONING_ENABLED=true` plus billing-export configuration |
 | PII / credential scrubbing | ❌ Disabled | `ANONYMIZE_ENABLED=true` |
 | Mutation confirmation gate (HITL) | ✅ Enabled | `SAFETY_ENABLED=false` (dev only) |
+| SSE caller authentication | ✅ Required | May be disabled only for a loopback endpoint |
 | Secret Manager value reads | ❌ Never | Not configurable |
 
 ---
@@ -144,10 +152,11 @@ This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: tru
 | Never | Why |
 |-------|-----|
 | Reads Secret Manager values | Only secret metadata (name, labels, create time) is fetched |
-| Stores data externally | Results flow directly from GCP to your LLM; nothing is persisted |
+| Persists tool results in server storage | Results may use short-lived bounded in-memory caches, but are not written to durable server storage |
 | Executes mutations without a confirmed `plan_id` | Enforced at the port boundary in `internal/safety/decorator.go` |
+| Accepts anonymous public SSE traffic | ID-token authentication is required for every non-loopback deployment |
 | Initializes unused GCP clients | Only clients needed for enabled `--modules` are instantiated |
-| Contacts any endpoint outside GCP APIs | No outbound calls except to GCP service endpoints |
+| Allows cross-environment project escape | Project IDs and resource paths are validated against the selected configured environment |
 
 ---
 

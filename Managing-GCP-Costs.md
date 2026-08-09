@@ -14,6 +14,7 @@ Most Aura Tracker GCP tools make **read-only list API calls** that are free or h
 | `coverage` | Cloud Monitoring + Cloud Trace + Cloud Logging reads | Coverage analysis reads signals for every compute node |
 | `aura` (with Recommender) | Cloud Recommender API | Runtime integration is on unless `RECOMMENDER_ENABLED=false`; see [Recommender pricing](https://cloud.google.com/recommender/pricing) |
 | `cost` | BigQuery query jobs | Opt-in only; two bounded statements per uncached explanation, billed according to your BigQuery pricing model |
+| `recommender_export` | Recommender reads + BigQuery streaming inserts | Opt-in mutation; previews read recommendations, confirmed calls create/insert the destination table |
 | Anonymization (DLP mode) | Cloud DLP | Charged per content item when `ANONYMIZE_ENABLED=true` and `mode: dlp`; local mode is free |
 
 **All other modules** (GKE, Cloud Run, Pub/Sub, IAM, Storage, Cloud SQL, Networking, etc.) call list/get APIs that are either free or counted against free tiers you are unlikely to exhaust through conversational use.

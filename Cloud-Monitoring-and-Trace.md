@@ -48,7 +48,9 @@ Fetches time-series metric data for a resource.
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `metric_type` | yes | Full metric type, e.g. `run.googleapis.com/request_count` |
-| `lookback_minutes` | no | Lookback window in minutes (default: 60) |
+| `lookback_minutes` | no | Relative window from 1–1440 minutes (default: 60); do not combine with explicit timestamps |
+| `start_time` | no | Explicit RFC3339 interval start; requires `end_time` |
+| `end_time` | no | Explicit RFC3339 interval end; requires `start_time` |
 | `alignment_period_seconds` | no | Aggregation bucket size in seconds (default: 60) |
 | `resource_labels` | no | Exact monitored-resource label map |
 | `metric_labels` | no | Exact metric-label map, e.g. `response_code_class: 5xx` |
@@ -156,10 +158,9 @@ Infers service-to-service dependency edges from Cloud Trace span parent/child re
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `hours` | no | Lookback window in hours (default: 168 = 7 days) |
-| `limit` | no | Max traces to scan (default: 2000) |
+| `lookback_hours` | no | Lookback from 1–720 hours (default: 168 = 7 days) |
 
-**Returns:** Directed edges `(caller_service → callee_service)` with call counts.
+**Returns:** Directed edges `(caller_service → callee_service)` with call counts. The collector scans up to 2,000 traces.
 
 ---
 

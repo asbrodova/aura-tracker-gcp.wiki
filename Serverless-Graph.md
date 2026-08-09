@@ -58,14 +58,17 @@ Exports the serverless and event-driven resource graph.
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter to a specific region |
-| `max_nodes` | no | Cap on nodes returned (default: 500) |
+| `max_nodes` | no | Cap from 1–10,000; omitted means no limit |
+| `include_references` | no | Scan Cloud Run service specs for Secret Manager references and add `reads_secret` edges (default: `false`) |
 
 **Returns:** JSON graph with:
 - **Nodes:** 35 possible kinds including Cloud Run services/jobs, Cloud Functions, Pub/Sub topics/subscriptions, Eventarc triggers, Scheduler jobs, Workflows, Cloud Tasks queues
 - **Edges:** Typed directed relationships: `publishes_to`, `subscribes_to`, `triggers`, `invokes`, `routes_to`
 - **Groups:** Hierarchical grouping by project and region
 
-**Note:** Results are cached for 5 minutes per project+region combination.
+**Correctness and failure behavior:** Regional collection uses bounded concurrency and complete API pagination. Collector errors are returned rather than silently treated as empty results. Nodes are deterministically ordered before `max_nodes` is applied; after truncation, edges and groups are filtered/rebuilt so they never reference omitted nodes.
+
+Results are cached for 5 minutes per project+region combination.
 
 ---
 

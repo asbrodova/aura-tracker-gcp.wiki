@@ -123,6 +123,8 @@ If Graphviz is unavailable, request Mermaid or Graphviz DOT source instead.
 - Low-confidence inferred Graphviz and Mermaid relationships use a dashed style.
 - The default 80-node cap keeps diagrams readable; the hard cap is 200.
 - Discovery errors are returned alongside partial diagrams instead of being hidden.
+- Ambiguous telemetry names are skipped unless cluster/location/namespace provenance identifies one unique node.
+- VPC Flow Logs and resource IAM policies are not collected as diagram-edge evidence; the tool does not fabricate those relationships.
 - The normal anonymization chain also scrubs Mermaid, DOT, embedded SVG text, and structured diagram output when anonymization is enabled.
 - Diagram generation never changes GCP resources.
 

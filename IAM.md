@@ -46,6 +46,7 @@ Tests which IAM permissions the server's identity holds on the project. Returns 
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `permissions` | no | Unique list of up to 100 permissions. Omit to test the server's standard read and mutation permission set. |
 
 **Returns:** List of `{permission, allowed}` pairs covering GKE, Cloud Run, Pub/Sub, Logging, Monitoring, IAM, BigQuery, Cloud Asset Inventory, Recommender, and resource management permissions on the requested project.
 
@@ -63,7 +64,8 @@ Gets IAM role→members bindings for a specific GCP resource.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `resource_urn` | yes | Resource URN in the format `urn:gcp:{kind}:{region}:{project}:{resource-path}` |
+| `project_id` | no | Configured environment that must own the URN; default environment when omitted |
+| `urn` | yes | Resource URN in the format `urn:gcp:{kind}:{region}:{project}:{resource-path}` |
 
 **Supported `kind` values:**
 
@@ -76,9 +78,11 @@ Gets IAM role→members bindings for a specific GCP resource.
 
 **Example URN:**
 ```
-urn:gcp:storage_bucket::my-project:my-bucket
-urn:gcp:project:::my-project
+urn:gcp:storage_bucket:-:my-project:my-bucket
+urn:gcp:project:-:my-project:my-project
 ```
+
+The project embedded in the URN must match the selected configured environment. For bucket policies, Aura Tracker also verifies the bucket's owning project before returning bindings.
 
 ---
 

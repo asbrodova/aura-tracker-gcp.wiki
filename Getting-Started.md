@@ -256,6 +256,7 @@ Pick the combination that matches your current task. These are starting points â
 | **Security & IAM review** | `iam,secretmanager,logging` |
 | **Current efficiency optimization** | `aura,monitoring,cloudsql` |
 | **Historical cost explanation** | `cost` (also set `COST_REASONING_ENABLED=true` and billing-export configuration) |
+| **Recommendation snapshot to BigQuery** | `recommender_export` (also enable and configure the export) |
 | **Architecture export** | `archgraph,serverlessgraph,topology` |
 | **Data stores** | `cloudsql,datastores,storage` |
 | **Observability gap analysis** | `coverage,monitoring,logging,cloudrun` |
@@ -269,7 +270,7 @@ Pick the combination that matches your current task. These are starting points â
 
 The server uses stdio transport by default: reads JSON-RPC from stdin, writes to stdout. Any MCP-compatible host works.
 
-For HTTP/SSE mode (shared/remote access or Cloud Run deployment), see [[Configure Your Environment|Configure-Your-Environment#Enabling-SSE-Mode-Cloud-Run-Deployment]].
+For HTTP/SSE mode, Google ID-token authentication is required by default and public base URLs must use HTTPS. See [[Configure Your Environment|Configure-Your-Environment#enabling-authenticated-sse-mode]].
 
 ---
 
@@ -284,3 +285,4 @@ For HTTP/SSE mode (shared/remote access or Cloud Run deployment), see [[Configur
 | Aura Score explained | [[Aura Score\|Aura-Score]] |
 | Built-in prompt workflows | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] |
 | Historical cost reasoning | [[Cost Reasoning\|Cost-Reasoning]] |
+| Recommendation export | [[Recommender BigQuery Export\|Recommender-BigQuery-Export]] |

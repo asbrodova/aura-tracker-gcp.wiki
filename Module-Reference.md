@@ -1,8 +1,8 @@
 # Module Reference
 
-All 29 modules are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools (with parameters and return values), MCP Resources, Prompt Examples, Related Modules.
+The 29 default module flags and the optional `recommender_export` module are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools, examples, and related modules.
 
-Each module maps to a `--modules` flag value you pass at startup. Omit `--modules` to include every module whose runtime prerequisites are configured. The `cost` module still requires `COST_REASONING_ENABLED=true` and a detailed billing export.
+Each module maps to a `--modules` flag value you pass at startup. Omit `--modules` to include every default module whose runtime prerequisites are configured. The `cost` module still requires `COST_REASONING_ENABLED=true` and a detailed billing export. Recommendation export requires `RECOMMENDER_BQ_EXPORT_ENABLED=true`; when an explicit module list is used, it must also contain `recommender_export`.
 
 ---
 
@@ -74,6 +74,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 | Module flag | Page | Tools | Mutation? |
 |------------|------|-------|-----------|
 | `cost` | [[Cost Reasoning]] | `cost_explain` | no — opt-in, chargeable BigQuery reads |
+| `recommender_export` | [[Recommender BigQuery Export|Recommender-BigQuery-Export]] | `export_recommendations_to_bq` | yes — opt-in BigQuery writes with two-step confirmation |
 
 ---
 
@@ -89,6 +90,11 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cloudrun,functions,pubsub
 # Cost reasoning only (also requires billing-export environment configuration)
 GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \
   ./aura-tracker-gcp --modules cost
+
+# Recommendation export only (BigQuery dataset must already exist)
+GCP_PROJECT_ID=my-project RECOMMENDER_BQ_EXPORT_ENABLED=true \
+  RECOMMENDER_BQ_EXPORT_DATASET=operations \
+  ./aura-tracker-gcp --modules recommender_export
 
 # No tools at all (resources and non-module prompts still available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none

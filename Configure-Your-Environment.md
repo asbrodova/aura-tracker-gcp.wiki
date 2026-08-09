@@ -15,6 +15,8 @@
 | `ANONYMIZE_CONFIG_PATH` | no | — | Path to YAML anonymization config file |
 | `ANONYMIZE_PROJECT_ID` | no | `false` | Mask an unaliased project as `[GCP_PROJECT_ID]`. Projects with aliases are always returned by alias. |
 | `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; set `false` to disable runtime calls (requires the API and `roles/recommender.viewer` when enabled) |
+| `RECOMMENDER_BQ_EXPORT_ENABLED` | no | `false` | Register the optional `gcp_export_recommendations_to_bq` mutation tool |
+| `RECOMMENDER_BQ_EXPORT_DATASET` | no | — | Default destination dataset for recommendation exports; overrides `recommender_export.dataset` in YAML |
 | `COST_REASONING_ENABLED` | no | `false` | Register the read-only `gcp_cost_explain` tool; requires a detailed billing export |
 | `COST_QUERY_PROJECT_ID` | no | default environment | Project that owns BigQuery cost-analysis jobs |
 | `BILLING_EXPORT_PROJECT_ID` | no | query project | Project containing the detailed billing export |
@@ -23,12 +25,15 @@
 | `COST_REASONING_TIMEZONE` | no | `UTC` | IANA timezone for complete calendar-day comparison windows |
 | `COST_REASONING_HISTORY_DAYS` | no | `90` | Export history used for trends and first-seen classification, 14–366 days |
 | `COST_QUERY_MAX_BYTES` | no | `5368709120` | Positive maximum bytes billed per cost-analysis statement (5 GiB default) |
-| `SAFETY_ENABLED` | no | `true` | Set `false` to disable the two-step mutation confirmation gate (development only — logged as WARNING) |
-| `MCP_TRANSPORT` | no | `stdio` | Set `sse` to enable HTTP Server-Sent Events mode |
-| `PORT` | no | `8080` | HTTP port for SSE mode (Cloud Run sets this automatically) |
-| `MCP_BASE_URL` | no | — | Public HTTPS URL used in SSE endpoint references (required in SSE mode) |
+| `SAFETY_ENABLED` | no | `true` | Set `false` to disable confirmation for local stdio development. The server rejects this setting with SSE. |
+| `MCP_TRANSPORT` | no | `stdio` | `stdio` or `sse`; any other value stops startup |
+| `PORT` | no | `8080` | SSE port, from 1 to 65535 (Cloud Run sets this automatically) |
+| `MCP_BASE_URL` | SSE | local loopback URL | Absolute endpoint URL used in SSE endpoint references. Non-loopback URLs must use HTTPS. |
+| `MCP_AUTH_MODE` | no | `required` | SSE caller authentication: `required`, or `disabled` for loopback-only development |
+| `MCP_AUTH_AUDIENCE` | no | normalized `MCP_BASE_URL` | Expected Google ID-token audience |
+| `MCP_AUTH_ALLOWED_EMAILS` | no | — | Optional comma-separated allowlist. When set, the token must contain a verified email in this list. |
 | `TRACE_BACKEND` | no | `trace` | `trace` uses Cloud Trace v1 API; `monitoring` uses a Monitoring metric proxy |
-| `GRAPH_TIMEOUT_SECONDS` | no | `120` | Outer timeout in seconds for graph exports and architecture-diagram discovery |
+| `GRAPH_TIMEOUT_SECONDS` | no | `120` | Outer timeout for graph discovery, from 1 to 3600 seconds |
 | `GRAPHVIZ_DOT_PATH` | no | auto-discovered | Path to Graphviz `dot` for SVG diagrams; the official container sets `/usr/bin/dot`. Mermaid and DOT source need no executable |
 
 ---
@@ -85,7 +90,7 @@ GCP_ENVIRONMENTS_JSON='[{"project_id":"my-company-123","alias":"dev","default":t
 
 ## Selecting Modules
 
-Omit `--modules` to start all configured modules. There are 29 module flags; the `cost` tool remains absent unless cost reasoning is explicitly enabled. Pass a comma-separated list to restrict startup:
+Omit `--modules` to start all configured default modules. There are 29 default flags plus the opt-in `recommender_export` flag. The `cost` tool remains absent unless cost reasoning is enabled, and recommendation export remains absent unless its feature flag or YAML setting is enabled. Pass a comma-separated list to restrict startup:
 
 ```bash
 # All modules (default)
@@ -112,6 +117,10 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules security
 # One-call historical cost explanation
 GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \
   ./aura-tracker-gcp --modules cost
+
+# Opt-in recommendation export mutation
+GCP_PROJECT_ID=my-project RECOMMENDER_BQ_EXPORT_ENABLED=true RECOMMENDER_BQ_EXPORT_DATASET=operations \
+  ./aura-tracker-gcp --modules recommender_export
 
 # Zero tools (MCP Resources and non-module prompts still available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
@@ -161,6 +170,10 @@ cost_reasoning:
   history_days: 90
   max_bytes_billed: 5368709120
 
+recommender_export:
+  enabled: false
+  dataset: operations
+
 security_audit:
   kubernetes_access: auto
   fleet_project_id: platform-fleet
@@ -183,17 +196,34 @@ Environment variables override the corresponding YAML cost values. See [[Cost Re
 
 ---
 
-## Enabling SSE Mode (Cloud Run Deployment)
+## Enabling Authenticated SSE Mode
 
-SSE mode exposes the server as an HTTP endpoint — useful for shared/multi-user environments or when deploying on Cloud Run.
+SSE mode exposes the server as an HTTP endpoint. Caller authentication is separate from the server's ADC credentials: ADC authorizes Aura Tracker to call GCP, while a Google ID token authorizes the MCP caller to call Aura Tracker.
 
 ```bash
 MCP_TRANSPORT=sse \
 MCP_BASE_URL=https://aura-tracker.my-org.com \
+MCP_AUTH_MODE=required \
+MCP_AUTH_AUDIENCE=https://aura-tracker.my-org.com \
+MCP_AUTH_ALLOWED_EMAILS=operator@example.com \
 PORT=8080 \
 GCP_PROJECT_ID=my-project \
 ./aura-tracker-gcp
 ```
+
+Clients must send the ID token as `Authorization: Bearer <token>` on both SSE and message requests. Query-string access tokens are not accepted. The audience defaults to `MCP_BASE_URL`; set `MCP_AUTH_AUDIENCE` when the identity provider issues tokens for a different explicit audience.
+
+For local development only, authentication can be disabled:
+
+```bash
+MCP_TRANSPORT=sse \
+MCP_BASE_URL=http://localhost:8080 \
+MCP_AUTH_MODE=disabled \
+GCP_PROJECT_ID=my-project \
+./aura-tracker-gcp
+```
+
+With authentication disabled, the server binds to `127.0.0.1` and rejects a non-loopback base URL. Public HTTP URLs, URLs containing credentials/query/fragment components, invalid ports, and `SAFETY_ENABLED=false` with SSE all fail startup.
 
 ### Deploy to Cloud Run
 
@@ -204,7 +234,7 @@ gcloud builds submit --tag gcr.io/MY_PROJECT/aura-tracker-gcp
 # Deploy
 gcloud run deploy aura-tracker-gcp \
   --image gcr.io/MY_PROJECT/aura-tracker-gcp \
-  --set-env-vars GCP_PROJECT_ID=MY_PROJECT,MCP_TRANSPORT=sse \
+  --set-env-vars GCP_PROJECT_ID=MY_PROJECT,MCP_TRANSPORT=sse,MCP_AUTH_MODE=required \
   --set-env-vars MCP_BASE_URL=https://$(gcloud run services describe aura-tracker-gcp --format 'value(status.url)') \
   --region us-central1
 ```
@@ -216,6 +246,9 @@ For multiple environments, use a Cloud Run environment-variable file so commas i
 GCP_ENVIRONMENTS_JSON: '[{"project_id":"my-company-123","alias":"dev","default":true},{"project_id":"my-company-345","alias":"prod"}]'
 MCP_TRANSPORT: sse
 MCP_BASE_URL: https://aura-tracker.my-org.com
+MCP_AUTH_MODE: required
+MCP_AUTH_AUDIENCE: https://aura-tracker.my-org.com
+MCP_AUTH_ALLOWED_EMAILS: operator@example.com
 ```
 
 ```bash
@@ -227,11 +260,13 @@ gcloud run deploy aura-tracker-gcp \
 
 In SSE mode, the MCP endpoint is `GET $MCP_BASE_URL/sse` and messages are sent to `POST $MCP_BASE_URL/message`.
 
+The HTTP server limits request bodies to 2 MiB and headers to 64 KiB, applies bounded read/idle timeouts, and drains active connections for up to 10 seconds on `SIGINT` or `SIGTERM`.
+
 ---
 
 ## Anonymization Engine
 
-The anonymization engine scrubs PII and credentials from every tool result before the LLM sees it. Off by default.
+The anonymization engine scrubs PII and credentials from successful results, structured content, tool errors, resources, and prompts before they leave the MCP server. Off by default.
 
 Project aliases are a separate, always-on privacy boundary: whenever an environment has an alias, its configured project ID is replaced even when `ANONYMIZE_ENABLED=false`. Use `ANONYMIZE_PROJECT_ID=true` only when a single project has no alias and should still be hidden.
 
@@ -271,3 +306,5 @@ GCP_PROJECT_ID=my-project \
 ```
 
 See [[Security and Safety#PII Scrubbing]] for built-in patterns and audit mode details.
+
+DLP and structured-output failures are fail-closed: if enabled content cannot be inspected or safely re-serialized, the server returns an error instead of emitting the original value.
