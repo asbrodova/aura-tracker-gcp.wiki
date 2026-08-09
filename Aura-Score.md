@@ -99,7 +99,7 @@ Computes the Aura Score for a single resource.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `resource_kind` | yes | `cloud_run`, `cloud_sql`, `bigquery`, or `gke` |
 | `region` | yes | Resource region |
 | `resource_name` | yes | Resource name |
@@ -116,7 +116,7 @@ Scores all Cloud Run services, Cloud SQL instances, BigQuery datasets, and GKE c
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `resource_kind` | no | Filter to a single resource type |
 
 **Returns:** All scored resources with score, band, and top reason per resource. Total count per band.

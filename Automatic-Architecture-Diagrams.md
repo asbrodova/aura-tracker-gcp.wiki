@@ -43,7 +43,7 @@ If no production seeds can be identified, the tool returns `needs_scope` and any
 
 | Parameter | Required | Default | Description |
 |-----------|----------|---------|-------------|
-| `project_id` | no | server default | GCP project to discover |
+| `project_id` | no | default environment | Environment alias or configured project ID to discover |
 | `environment` | no | `production` | Environment label or namespace to select |
 | `whole_project` | no | `false` | Include every environment instead of selecting one |
 | `format` | no | `mermaid` | `mermaid`, `graphviz`, or `svg` |

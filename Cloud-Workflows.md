@@ -45,7 +45,7 @@ Lists Cloud Workflows in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | no | Region; `-` or omit for all regions |
 
 **Returns:** Workflow name, region, state (ACTIVE / UNAVAILABLE), revision ID, service account, create time, update time, labels.
@@ -60,7 +60,7 @@ Lists recent executions of a workflow.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region |
 | `workflow_name` | yes | Workflow name |
 | `limit` | no | Max executions to return (default: 10) |

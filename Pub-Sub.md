@@ -45,7 +45,7 @@ Lists all Pub/Sub topics in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Topic name, labels, subscription count, KMS key name (if CMEK).
 
@@ -59,7 +59,7 @@ Fetches subscription lag and unacknowledged message counts for all subscriptions
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `topic_name` | yes | Topic name (short form or full resource name) |
 
 **Returns:** Per-subscription oldest unacked message age, undelivered message count, delivery type (push/pull), dead-letter topic name (if configured).
@@ -74,7 +74,7 @@ Lists all subscriptions in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `topic` | no | Filter to subscriptions on a specific topic |
 
 **Returns:** Subscription name, topic, delivery type, push endpoint URL, ack deadline, retain acknowledged messages, dead-letter topic, expiration policy.

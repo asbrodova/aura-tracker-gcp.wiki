@@ -49,7 +49,7 @@ Discovers dependencies for a single Cloud Run service.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region the service is deployed in |
 | `service_name` | yes | Cloud Run service name |
 | `depth` | no | `1` for direct dependencies only; `2` for deps-of-deps (default: `1`) |

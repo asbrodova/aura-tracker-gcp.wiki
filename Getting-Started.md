@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - **Go 1.26+** — [install](https://go.dev/dl/) (only needed if installing via Go toolchain or building from source)
-- **A GCP project** with billing enabled
+- **One or more GCP projects** with billing enabled
 - **`gcloud` CLI** — [install](https://cloud.google.com/sdk/docs/install)
 - **An MCP-compatible host** — Claude Desktop, VS Code with an MCP extension, or any stdio MCP client
 
@@ -110,6 +110,8 @@ export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
 
 Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account and reconciles requested roles on every run. `SECURITY_AUDIT_ENABLED=true` adds the read-only project and fleet roles; Kubernetes object inspection also requires the RBAC template documented in [[Security Posture|Security-Posture#Required-APIs-and-IAM]]. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` enable their respective APIs; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: a false or omitted flag does not disable an API or revoke access.
 
+For multiple environments, the same ADC identity must have the required roles in every configured project. Run `scripts/setup-iam.sh` once per real project ID; aliases such as `dev` and `prod` are runtime chat selectors, not identifiers accepted by `gcloud`.
+
 ---
 
 ## Connect to Claude Desktop
@@ -133,11 +135,55 @@ Add to `claude_desktop_config.json`:
 
 Use the **absolute path** to the binary — relative paths and `~` are not expanded. Restart Claude Desktop after saving.
 
+### Configure Multiple Environments
+
+For local use, put the environment list in `~/.aura-tracker.yaml`:
+
+```yaml
+environments:
+  - project_id: my-company-123
+    alias: dev
+    default: true
+  - project_id: my-company-345
+    alias: prod
+```
+
+Alternatively, MCP hosts that configure only environment variables can pass JSON:
+
+```json
+{
+  "mcpServers": {
+    "aura-tracker-gcp": {
+      "command": "/absolute/path/to/aura-tracker-gcp",
+      "env": {
+        "GCP_ENVIRONMENTS_JSON": "[{\"project_id\":\"my-company-123\",\"alias\":\"dev\",\"default\":true},{\"project_id\":\"my-company-345\",\"alias\":\"prod\"}]"
+      }
+    }
+  }
+}
+```
+
+Multiple projects require aliases and exactly one default. Do not also set `GCP_PROJECT_ID` or YAML `project_id`.
+
 ---
 
 ## Your First Query
 
 Once connected, try these in your LLM:
+
+With aliases configured:
+
+```
+Show me recent ERROR logs on PROD.
+```
+
+```
+List my GKE workloads on dev.
+```
+
+Aliases ignore case, and a configured project ID is also accepted as input. Responses for aliased environments contain only the alias. If you do not name an environment, the default is used.
+
+With a legacy unaliased project:
 
 ```
 List my Cloud Run services in project my-project

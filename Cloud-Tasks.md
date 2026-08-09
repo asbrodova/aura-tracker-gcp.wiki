@@ -45,7 +45,7 @@ Lists Cloud Tasks queues in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | no | Region; `-` or omit for all regions |
 
 **Returns:** Queue name, region, state (RUNNING / PAUSED / DISABLED), rate limits (max dispatches/second, max concurrent dispatches), retry config (max attempts, max backoff, min backoff), routing override.

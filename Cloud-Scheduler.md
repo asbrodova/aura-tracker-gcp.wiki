@@ -45,7 +45,7 @@ Lists Cloud Scheduler jobs in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | no | Region; `-` or omit for all regions |
 
 **Returns:** Job name, schedule (cron expression), timezone, target kind (HTTP / Pub/Sub / App Engine), target URI or topic, state (ENABLED / PAUSED / DISABLED), last attempt time, last status.

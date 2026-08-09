@@ -45,7 +45,7 @@ Lists Cloud Functions in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region; `-` or omit for all regions |
 | `generation` | no | `1`, `2`, or `both` (default: `both`) |
 
@@ -61,7 +61,7 @@ Gets full configuration for a single Cloud Function.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region |
 | `function_name` | yes | Function name |
 

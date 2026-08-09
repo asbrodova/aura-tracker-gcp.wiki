@@ -114,7 +114,7 @@ If `RECOMMENDER_ENABLED=false`, core billing analysis still works. The response 
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `project_id` | yes* | server default | Billed workload project to analyze |
+| `project_id` | no | default environment | Environment alias or configured project ID for the billed workload |
 | `period` | no | `last_7_complete_days` | `last_7_complete_days`, `last_30_complete_days`, `month_to_date`, or `custom` |
 | `comparison` | no | `previous_period` | Version 1 supports the immediately preceding equal-length period |
 | `start_date` | custom only | — | Inclusive `YYYY-MM-DD` start date |

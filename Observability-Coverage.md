@@ -47,7 +47,7 @@ Computes an observability coverage score (0.0–1.0) for each compute node in th
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `resource_kind` | no | Filter to `cloud_run`, `gke_workload`, or `cloud_function`; omit for all |
 
 **Coverage score formula:**

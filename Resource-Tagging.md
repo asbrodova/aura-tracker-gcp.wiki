@@ -45,7 +45,7 @@ Lists GCP resources bound to a tag key (and optionally a specific tag value).
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `tag_key` | yes | Tag key namespaced name, e.g. `my-org/environment` |
 | `tag_value` | no | Filter to a specific tag value, e.g. `production` |
 

@@ -189,7 +189,7 @@ Kubernetes collection settings:
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `project_id` | no | configured project | Project to audit |
+| `project_id` | no | default environment | Environment alias or configured project ID to audit |
 | `refresh` | no | `false` | Bypass the five-minute in-process report cache after remediation |
 
 The structured result contains the complete report model and the text fallback contains the formatted severity report.

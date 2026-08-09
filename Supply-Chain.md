@@ -48,7 +48,7 @@ Lists Artifact Registry repositories.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | no | Filter by region; `-` or omit for all regions |
 
 **Returns:** Repository name, format (DOCKER / MAVEN / NPM / PYTHON / GO / APT / YUM), location, size (bytes), create time, labels.
@@ -63,7 +63,7 @@ Lists Docker images in an Artifact Registry repository.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region |
 | `repository` | yes | Repository name |
 
@@ -79,7 +79,7 @@ Lists Cloud Build triggers.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Trigger name, event type (PUSH / PULL_REQUEST / MANUAL / PUBSUB / WEBHOOK), enabled status, tags, config filename (cloudbuild.yaml path), included/excluded files, substitution variables, service account.
 
@@ -93,7 +93,7 @@ Lists Service Directory namespaces and their registered services.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | no | Filter by region |
 
 **Returns:** Namespace name, location, services within each namespace (name, endpoints with host/port/metadata).

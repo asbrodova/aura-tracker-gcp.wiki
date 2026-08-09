@@ -4,6 +4,8 @@ MCP Resources are **read-only data sources** that the LLM can access directly wi
 
 Unlike tools, resources are identified by URI rather than name. The LLM reads them as context when composing answers.
 
+In the URI templates below, `{project}` is an environment selector, not necessarily a literal GCP project ID. It accepts a configured alias or project ID. For an aliased environment, resource listings, returned content, and generated URIs expose only the alias—for example, `gcp://dev/bigquery/datasets`. Use static resource URIs exactly as advertised by `resources/list`; aliases in chat and template resolution are case-insensitive. If a single project has no alias, its project ID remains visible.
+
 ---
 
 ## Static Resources
@@ -110,10 +112,10 @@ A summary of objects in a Cloud Storage bucket (configuration summary, not a ful
 
 ## Using Resources in Practice
 
-Resources are most useful when the LLM needs persistent context across a multi-step workflow. For example, an operator can read `gcp://{project}/iam/my-permissions` to diagnose the server identity's access. The `audit-security-posture` prompt instead calls `gcp_project_security_audit` directly so its findings and coverage are computed deterministically.
+Resources are most useful when the LLM needs persistent context across a multi-step workflow. For example, an operator can read `gcp://prod/iam/my-permissions` to diagnose the server identity's access in the `prod` environment. The `audit-security-posture` prompt instead calls `gcp_project_security_audit` directly so its findings and coverage are computed deterministically.
 
 You can also explicitly direct the LLM to read a resource:
 
-> "Read the BigQuery datasets resource for project my-project and tell me which datasets have no description."
+> "Read the BigQuery datasets resource for dev and tell me which datasets have no description."
 
-> "Use the Cloud Run services resource for project my-project to list all services that have more than one revision receiving traffic."
+> "Use the Cloud Run services resource for PROD to list all services that have more than one revision receiving traffic."

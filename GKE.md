@@ -56,7 +56,7 @@ Lists GKE clusters in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | no | Region or zone; `-` for all locations |
 
 **Returns:** Cluster name, location, Kubernetes version, node pool count, endpoint, status, labels.
@@ -71,7 +71,7 @@ Gets full configuration for a single GKE cluster.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 
@@ -87,7 +87,7 @@ Identifies CPU, memory, and error-rate bottlenecks across all node pools in a cl
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 
@@ -105,7 +105,7 @@ Resizes a GKE node pool. **Mutation — requires two-step confirmation.**
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `node_pool_name` | yes | Node pool name |

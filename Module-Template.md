@@ -63,7 +63,7 @@ Lists all Cloud Run services across one or all regions.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter to a single region; omit for all regions |
 
 **Returns:** Service name, region, URL, latest revision name, traffic splits, labels, creation time.
@@ -78,7 +78,7 @@ Gets the full configuration snapshot for a single Cloud Run service.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region the service is deployed in |
 | `service_name` | yes | Service name |
 
@@ -94,7 +94,7 @@ Updates the traffic split percentages across revisions. **Mutation — requires 
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region |
 | `service_name` | yes | Service name |
 | `traffic` | yes | Array of `{revision, percent}` — must sum to 100 |
@@ -117,7 +117,7 @@ Lists Cloud Run Jobs across one or all regions.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region; `"-"` or omit for all regions |
 
 **Returns:** Job name, region, container image, task count, parallelism, service account.
@@ -132,7 +132,7 @@ Gets full configuration for a Cloud Run Job.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region |
 | `job_name` | yes | Job name |
 
@@ -148,7 +148,7 @@ Lists recent executions of a Cloud Run Job with their outcomes.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region |
 | `job_name` | yes | Job name |
 | `limit` | no | Max executions to return (default: 10) |

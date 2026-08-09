@@ -70,7 +70,7 @@ Exports the full project architecture graph in three parallel batches.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter to a specific region |
 | `max_nodes` | no | Cap on nodes returned |
 | `include_observability` | no | Include trace and mesh edges (default: `true`) |

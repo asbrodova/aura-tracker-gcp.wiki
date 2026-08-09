@@ -45,7 +45,7 @@ Lists all Cloud Storage buckets in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Bucket name, location, storage class, creation time, labels, retention policy (if set).
 
@@ -59,7 +59,7 @@ Gets detailed metadata for a single bucket.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `bucket_name` | yes | Bucket name |
 
 **Returns:** Versioning (enabled/disabled), lifecycle rules (action + condition), uniform bucket-level access (enabled/disabled), public access prevention (enforced/inherited), CORS configuration, default KMS key, soft delete policy, retention policy.
@@ -74,7 +74,7 @@ Lists objects in a bucket, with optional prefix filtering (returns up to 1000 ob
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `bucket_name` | yes | Bucket name |
 | `prefix` | no | Object name prefix filter |
 | `limit` | no | Max objects to return (default: 1000) |

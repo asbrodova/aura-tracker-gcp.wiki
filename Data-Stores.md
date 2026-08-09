@@ -49,7 +49,7 @@ Lists Cloud Spanner instances.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Instance name, configuration (region/multi-region), node count, processing units, edition (STANDARD / ENTERPRISE / ENTERPRISE_PLUS), state, labels.
 
@@ -63,7 +63,7 @@ Lists AlloyDB clusters.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Cluster name, location, state, PostgreSQL version, cluster type (PRIMARY / SECONDARY), network, labels.
 
@@ -77,7 +77,7 @@ Lists Firestore databases in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Database name, type (FIRESTORE_NATIVE / DATASTORE_MODE), location, concurrency mode, state.
 
@@ -91,7 +91,7 @@ Lists Memorystore Redis instances.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region; `-` or omit for all regions |
 
 **Returns:** Instance name, region, tier (BASIC / STANDARD_HA), memory size (GB), Redis version, host (IP), port, state, labels.

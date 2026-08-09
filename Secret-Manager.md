@@ -47,7 +47,7 @@ Lists secrets in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `filter` | no | [Cloud Resource Manager filter expression](https://cloud.google.com/secret-manager/docs/filtering) |
 
 **Returns:** Secret name, create time, labels, replication type (AUTOMATIC / USER_MANAGED with regions), version count, next rotation time (if rotation is configured).

@@ -45,7 +45,7 @@ Lists all Eventarc triggers in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | no | Region; `-` or omit for all regions |
 
 **Returns:** Trigger name, location, destination kind (Cloud Run / Cloud Functions / GKE / Workflows), destination name, Pub/Sub transport topic, service account, state.
@@ -60,7 +60,7 @@ Gets full configuration for a single Eventarc trigger including all event filter
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region |
 | `trigger_name` | yes | Trigger name |
 

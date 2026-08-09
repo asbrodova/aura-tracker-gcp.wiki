@@ -8,13 +8,15 @@
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `GCP_PROJECT_ID` | **yes** | — | GCP project ID used for all API calls |
+| `GCP_PROJECT_ID` | conditional | — | Legacy single-project configuration. Omit when using YAML `environments` or `GCP_ENVIRONMENTS_JSON`. |
+| `GCP_ENVIRONMENTS_JSON` | no | — | JSON array of `{project_id, alias, default}` entries for container and Cloud Run deployments. Cannot be combined with legacy project settings. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | no | ADC | Path to service account key JSON file |
 | `ANONYMIZE_ENABLED` | no | `false` | Set `true` to enable PII scrubbing on all tool outputs |
 | `ANONYMIZE_CONFIG_PATH` | no | — | Path to YAML anonymization config file |
+| `ANONYMIZE_PROJECT_ID` | no | `false` | Mask an unaliased project as `[GCP_PROJECT_ID]`. Projects with aliases are always returned by alias. |
 | `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; set `false` to disable runtime calls (requires the API and `roles/recommender.viewer` when enabled) |
 | `COST_REASONING_ENABLED` | no | `false` | Register the read-only `gcp_cost_explain` tool; requires a detailed billing export |
-| `COST_QUERY_PROJECT_ID` | no | `GCP_PROJECT_ID` | Project that owns BigQuery cost-analysis jobs |
+| `COST_QUERY_PROJECT_ID` | no | default environment | Project that owns BigQuery cost-analysis jobs |
 | `BILLING_EXPORT_PROJECT_ID` | no | query project | Project containing the detailed billing export |
 | `BILLING_EXPORT_DATASET` | cost only | — | Dataset containing `gcp_billing_export_resource_v1_*` |
 | `BILLING_EXPORT_TABLE` | no | auto-discovered | Exact detailed export table; required when several matching tables exist |
@@ -28,6 +30,47 @@
 | `TRACE_BACKEND` | no | `trace` | `trace` uses Cloud Trace v1 API; `monitoring` uses a Monitoring metric proxy |
 | `GRAPH_TIMEOUT_SECONDS` | no | `120` | Outer timeout in seconds for graph exports and architecture-diagram discovery |
 | `GRAPHVIZ_DOT_PATH` | no | auto-discovered | Path to Graphviz `dot` for SVG diagrams; the official container sets `/usr/bin/dot`. Mermaid and DOT source need no executable |
+
+---
+
+## Environments, Aliases, and Defaults
+
+Configure multiple GCP projects as environments in `~/.aura-tracker.yaml`:
+
+```yaml
+environments:
+  - project_id: my-company-123
+    alias: dev
+    default: true
+  - project_id: my-company-345
+    alias: prod
+```
+
+Selection rules:
+
+- With multiple projects, every project requires an alias and exactly one entry must have `default: true`.
+- A single project is automatically the default; its alias is optional.
+- Aliases are matched case-insensitively, so `prod`, `PROD`, and `PrOd` are equivalent.
+- A configured project ID is also accepted as input. For example, both “check logs on prod” and “check logs on my-company-345” select the same project.
+- When no environment is named, tools and built-in prompts use the default.
+- An unknown alias or unconfigured project is rejected before making a GCP call.
+
+When an alias exists, the real project ID is internal-only. Tool results, errors, structured content, generated prompts, MCP resources and URIs, architecture diagrams, and server instructions return `dev` or `prod`, never the associated project ID. The original user message can still contain a project ID if the user typed it, but the server does not repeat it.
+
+For one unaliased project, the legacy forms remain valid and the project ID may be shown:
+
+```yaml
+project_id: my-gcp-project-id
+```
+
+Do not combine `environments` with YAML `project_id` or `GCP_PROJECT_ID`; ambiguous configuration stops startup with an error.
+
+For containers, provide the same list as JSON:
+
+```bash
+GCP_ENVIRONMENTS_JSON='[{"project_id":"my-company-123","alias":"dev","default":true},{"project_id":"my-company-345","alias":"prod"}]' \
+  ./aura-tracker-gcp
+```
 
 ---
 
@@ -94,12 +137,19 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 
 When the setup script enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
 
+Run `scripts/setup-iam.sh` for every actual project configured under `environments`; aliases are server-side selectors and are not valid GCP IAM targets.
+
 ## User Config File
 
-Cost reasoning and time-bounded security accepted risks can be configured in `~/.aura-tracker.yaml`:
+Environment selection, cost reasoning, and time-bounded security accepted risks can be configured in `~/.aura-tracker.yaml`:
 
 ```yaml
-project_id: workload-project
+environments:
+  - project_id: workload-dev-project
+    alias: dev
+    default: true
+  - project_id: workload-prod-project
+    alias: prod
 
 cost_reasoning:
   enabled: true
@@ -119,7 +169,7 @@ security_audit:
   max_resources_per_kind: 2000
   suppressions:
     - rule_id: PUB-001
-      resource: "//run.googleapis.com/projects/workload-project/locations/*/services/public-api"
+      resource: "//run.googleapis.com/projects/workload-prod-project/locations/*/services/public-api"
       reason: "Approved public API behind the external application load balancer"
       owner: "platform-security@example.com"
       expires_at: "2026-12-01T00:00:00Z"
@@ -159,6 +209,22 @@ gcloud run deploy aura-tracker-gcp \
   --region us-central1
 ```
 
+For multiple environments, use a Cloud Run environment-variable file so commas inside the JSON value are not interpreted as `--set-env-vars` separators:
+
+```yaml
+# cloud-run-env.yaml
+GCP_ENVIRONMENTS_JSON: '[{"project_id":"my-company-123","alias":"dev","default":true},{"project_id":"my-company-345","alias":"prod"}]'
+MCP_TRANSPORT: sse
+MCP_BASE_URL: https://aura-tracker.my-org.com
+```
+
+```bash
+gcloud run deploy aura-tracker-gcp \
+  --image gcr.io/MY_PROJECT/aura-tracker-gcp \
+  --env-vars-file cloud-run-env.yaml \
+  --region us-central1
+```
+
 In SSE mode, the MCP endpoint is `GET $MCP_BASE_URL/sse` and messages are sent to `POST $MCP_BASE_URL/message`.
 
 ---
@@ -166,6 +232,8 @@ In SSE mode, the MCP endpoint is `GET $MCP_BASE_URL/sse` and messages are sent t
 ## Anonymization Engine
 
 The anonymization engine scrubs PII and credentials from every tool result before the LLM sees it. Off by default.
+
+Project aliases are a separate, always-on privacy boundary: whenever an environment has an alias, its configured project ID is replaced even when `ANONYMIZE_ENABLED=false`. Use `ANONYMIZE_PROJECT_ID=true` only when a single project has no alias and should still be hidden.
 
 ### Enable with defaults
 

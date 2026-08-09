@@ -109,6 +109,23 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 
 Restart Claude Desktop. Try: *"List my Cloud Run services."*
 
+For multiple projects, configure named environments instead. Aliases are case-insensitive, and omitting one uses the default:
+
+```json
+{
+  "mcpServers": {
+    "aura-tracker-gcp": {
+      "command": "aura-tracker-gcp",
+      "env": {
+        "GCP_ENVIRONMENTS_JSON": "[{\"project_id\":\"my-company-123\",\"alias\":\"dev\",\"default\":true},{\"project_id\":\"my-company-345\",\"alias\":\"prod\"}]"
+      }
+    }
+  }
+}
+```
+
+You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured project ID is also accepted in a request, but when that project has an alias, Aura Tracker returns only the alias. See [[Configure Your Environment|Configure-Your-Environment#environments-aliases-and-defaults]] for validation and privacy behavior.
+
 ---
 
 ## What's Included

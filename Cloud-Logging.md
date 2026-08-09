@@ -45,7 +45,7 @@ Fetches recent Cloud Logging entries using a filter expression.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `filter` | no | Native Cloud Logging filter; the server always appends the bounded time window |
 | `resource_type` | no | Structured monitored-resource selector, e.g. `cloud_run_revision` |
 | `resource_name` | no | Convenience name for known resource types; maps to `service_name` for Cloud Run and `cluster_name` for GKE |

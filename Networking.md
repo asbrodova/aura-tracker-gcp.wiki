@@ -46,7 +46,7 @@ Lists global and regional forwarding rules (load balancers).
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region; omit for global + all regions |
 
 **Returns:** Forwarding rule name, IP address, protocol, ports, load balancing scheme, target, region.
@@ -61,7 +61,7 @@ Lists URL maps (routing rules for HTTP(S) load balancers).
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region; omit for global + all regions |
 
 **Returns:** URL map name, default backend service, host rules (host → path matchers), path matchers.
@@ -76,7 +76,7 @@ Lists Network Endpoint Groups.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region |
 
 **Returns:** NEG name, type (SERVERLESS / GCE_VM_IP_PORT / INTERNET / PRIVATE_SERVICE_CONNECT), size, region, linked Cloud Run service (for SERVERLESS NEGs).
@@ -91,7 +91,7 @@ Lists API Gateway instances.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Gateway name, state (RUNNING / CREATING / FAILED), API config ID, hostname, labels.
 
@@ -105,7 +105,7 @@ Lists VPC networks in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Network name, auto-create subnets mode, subnet count, peering count, routing mode, labels.
 
@@ -119,7 +119,7 @@ Lists subnets across regions.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `network` | no | Filter to subnets in a specific VPC |
 | `region` | no | Filter by region |
 
@@ -135,7 +135,7 @@ Lists Private Service Connect consumer endpoints.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Endpoint name, target service, IP address, network, subnetwork, connection status.
 

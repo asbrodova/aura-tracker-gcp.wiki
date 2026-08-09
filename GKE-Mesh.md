@@ -46,7 +46,7 @@ Returns service-to-service traffic edges inferred from Istio/ASM telemetry metri
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone of the GKE cluster |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |

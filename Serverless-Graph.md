@@ -56,7 +56,7 @@ Exports the serverless and event-driven resource graph.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter to a specific region |
 | `max_nodes` | no | Cap on nodes returned (default: 500) |
 

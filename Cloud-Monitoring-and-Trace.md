@@ -46,7 +46,7 @@ Fetches time-series metric data for a resource.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `metric_type` | yes | Full metric type, e.g. `run.googleapis.com/request_count` |
 | `lookback_minutes` | no | Lookback window in minutes (default: 60) |
 | `alignment_period_seconds` | no | Aggregation bucket size in seconds (default: 60) |
@@ -69,7 +69,7 @@ Lists available metric descriptors, optionally filtered by prefix.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `filter` | no | Metric type prefix, e.g. `run.googleapis.com` |
 
 **Returns:** Metric type, display name, description, kind (GAUGE/DELTA/CUMULATIVE), value type, unit, labels.
@@ -84,7 +84,7 @@ Lists services that have sent traces to Cloud Trace.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Service names with trace activity.
 
@@ -98,7 +98,7 @@ Lists Cloud Monitoring alert policies.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Policy name, display name, enabled/disabled, severity, condition names and types, notification channels.
 
@@ -112,7 +112,7 @@ Lists uptime check configurations.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Check name, display name, monitored resource (URL or IP), check period, timeout, checker type (global/regional).
 
@@ -126,7 +126,7 @@ Lists Service Level Objectives.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `service_id` | no | Filter to a specific Monitoring service |
 
 **Returns:** SLO name, display name, goal (0–1), calendar period, SLI type (request-based or windows-based).
@@ -141,7 +141,7 @@ Lists Cloud Monitoring dashboards.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Dashboard name, display name, etag, create time.
 
@@ -155,7 +155,7 @@ Infers service-to-service dependency edges from Cloud Trace span parent/child re
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `hours` | no | Lookback window in hours (default: 168 = 7 days) |
 | `limit` | no | Max traces to scan (default: 2000) |
 

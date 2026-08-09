@@ -47,7 +47,7 @@ Lists all workloads (Deployments, StatefulSets, DaemonSets, CronJobs, Jobs) acro
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
@@ -64,7 +64,7 @@ Gets full specification for a single workload.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | yes | Kubernetes namespace |
@@ -83,7 +83,7 @@ Lists Kubernetes Services across namespaces.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
@@ -100,7 +100,7 @@ Lists Ingress resources and Gateway API HTTPRoutes.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
@@ -117,7 +117,7 @@ Lists NetworkPolicy resources controlling pod-to-pod traffic.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |

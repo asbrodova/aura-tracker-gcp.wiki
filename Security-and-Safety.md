@@ -54,6 +54,18 @@ Step 2 — Execute (only after your explicit approval)
 
 ---
 
+## Project Alias Privacy
+
+A configured environment alias is an always-on privacy boundary, independent of the PII anonymization engine. Users may select the environment by alias (case-insensitively) or by its configured GCP project ID, but Aura Tracker replaces that project ID with the alias in outbound MCP/chat data.
+
+The replacement covers successful and error results, structured content, built-in prompts, MCP resource content and generated URIs, server instructions, initialization metadata, and generated architecture diagrams. Opaque binary content is withheld when it cannot be inspected and safely rewritten. This prevents the server from echoing an aliased project ID into a screen-shared chat.
+
+This boundary applies to data emitted by Aura Tracker, not text the user already entered. If a user types a real project ID, that original message remains visible in the chat history. Local process and infrastructure logs may also contain the actual ID for operational diagnostics, so protect access to those logs separately.
+
+For a single environment without an alias, the project ID can be returned. Set `ANONYMIZE_PROJECT_ID=true` to mask that unaliased ID, or configure an alias for the stronger environment-aware behavior. See [[Configure Your Environment|Configure-Your-Environment#environments-aliases-and-defaults]].
+
+---
+
 ## PII Scrubbing (Anonymization Engine)
 
 The anonymization engine runs as **middleware on every tool result**, applied before the LLM sees the output. It is **off by default**.

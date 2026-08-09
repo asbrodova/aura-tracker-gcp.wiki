@@ -4,9 +4,11 @@ Aura Tracker GCP ships three **MCP Prompt Templates** — structured workflows t
 
 Invoke a prompt by name in your LLM host:
 
-> *"Run the audit-security-posture prompt for project my-project"*
+> *"Run the audit-security-posture prompt for prod"*
 
 or, if the host exposes a prompt picker, select it from the list.
+
+The `project_id` selector accepts an environment alias (case-insensitively) or its configured GCP project ID. It can be omitted to use the default environment. If the selected environment has an alias, generated prompt text and results use only that alias.
 
 ---
 
@@ -18,12 +20,12 @@ or, if the host exposes a prompt picker, select it from the list.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project to audit |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `focus` | no | `iam`, `network`, or `all` (default: `all`) |
 
 **What the LLM does:**
 
-1. Calls `gcp_project_security_audit` exactly once with the requested project.
+1. Calls `gcp_project_security_audit` exactly once with the selected environment.
 2. Preserves the tool's deterministic score, severity, evidence, and confidence instead of reclassifying findings.
 3. Presents every severity section, prioritized remediation, and any partial or failed coverage explicitly:
 
@@ -39,7 +41,7 @@ Coverage   Complete, partial, skipped, and failed collectors
 The underlying tool audits inherited organization/folder/project IAM and deny policies, service accounts and keys, Secret Manager metadata, public Cloud Run/Functions and GKE endpoints, effective classic and policy firewalls, KSA/GSA Workload Identity mappings, and available Active Assist recommendations. Time-bounded accepted-risk suppressions remain visible after the active findings. It never reads secret payloads and never mutates project state. See [[Security Posture|Security-Posture]] for scoring, per-scope coverage, Kubernetes access, and permissions.
 
 **Prompt example:**
-> "Audit the security posture of project my-project, focusing only on IAM."
+> "Audit the security posture of prod, focusing only on IAM."
 
 Natural requests do not need to match the prompt name exactly. Phrases such as *"I need a project audit"*, *"Is my GCP setup secure?"*, and *"Give me a security score"* route to the same audit tool when the `security` module is enabled.
 
@@ -53,12 +55,12 @@ Natural requests do not need to match the prompt name exactly. Phrases such as *
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `dataset_id` | no | Specific dataset to analyse; analyses top 5 largest tables across all datasets if omitted |
 
 **What the LLM does:**
 
-1. Discovers datasets via `gcp://{project}/bigquery/datasets`.
+1. Discovers datasets via `gcp://{project}/bigquery/datasets`, where `{project}` is the selected environment name.
 2. Reads table lists and schemas for the largest tables.
 3. Fetches 7-day slot usage via `gcp_monitoring_get_metrics` (`bigquery.googleapis.com/slots/allocated_for_project`).
 4. Produces recommendations for each table:
@@ -73,7 +75,7 @@ Returns a table ranked by **estimated monthly savings (highest first)**.
 This workflow optimizes BigQuery workloads. It does not explain historical spend across the whole project; use [[Cost Reasoning]] for project-wide billing changes, new and idle resources, and unexpected traffic.
 
 **Prompt example:**
-> "Optimize BigQuery costs for project my-project, focusing on the `analytics` dataset."
+> "Optimize BigQuery costs for dev, focusing on the `analytics` dataset."
 
 ---
 
@@ -85,10 +87,10 @@ This workflow optimizes BigQuery workloads. It does not explain historical spend
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `service_name` | no | Cloud Run service name; production-labelled services are inferred when omitted |
 | `region` | no | Region; discovered when omitted |
-| `environment` | no | Environment label to infer (default: `production`) |
+| `environment` | no | Workload label to infer (default: `production`); separate from the project environment selector |
 
 **What the LLM does:**
 
@@ -106,4 +108,4 @@ Coverage        Completed, partial, and skipped collectors
 ```
 
 **Prompt example:**
-> "Use incident-response-helper: production is failing in project my-project."
+> "Use incident-response-helper: production is failing on prod."

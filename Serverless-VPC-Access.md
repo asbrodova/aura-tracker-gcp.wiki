@@ -45,7 +45,7 @@ Lists Serverless VPC Access connectors in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region; `-` or omit for all regions |
 
 **Returns:** Connector name, region, network, IP CIDR range, state (READY / CREATING / DELETING / ERROR), min/max instances, throughput.

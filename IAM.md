@@ -45,7 +45,7 @@ Tests which IAM permissions the server's identity holds on the project. Returns 
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** List of `{permission, allowed}` pairs covering GKE, Cloud Run, Pub/Sub, Logging, Monitoring, IAM, BigQuery, Cloud Asset Inventory, Recommender, and resource management permissions on the requested project.
 
@@ -90,7 +90,7 @@ Lists service accounts in the project.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project_id` | yes | GCP project ID |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
 **Returns:** Service account name, email, display name, description, disabled status, unique ID.
 

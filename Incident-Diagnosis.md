@@ -110,7 +110,7 @@ No mutation role is required. `scripts/setup-iam.sh` reconciles the core read-on
 
 | Parameter | Required | Default | Description |
 |---|---|---|---|
-| `project_id` | yes* | server default | GCP project |
+| `project_id` | no | default environment | Environment alias or configured project ID |
 | `environment` | no | `production` | Value matched against `env`, `environment`, or `stage` labels |
 | `service_name` | no | inferred | Cloud Run service; omit for label-based production discovery |
 | `region` | no | discovered | Region; omit to find a named service across regions |
