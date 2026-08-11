@@ -3,7 +3,7 @@
 > An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that gives LLMs structured, safe access to your Google Cloud Platform infrastructure.
 
 **Safe by default — no configuration required:**
-- **Read-only out of the box.** 70 of 72 tools are pure reads. The two write operations require explicit human confirmation before anything changes in GCP.
+- **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations require explicit human confirmation before anything changes in GCP.
 - **Explicit cost controls.** Chargeable BigQuery cost reasoning is off until `COST_REASONING_ENABLED=true`; each query is dry-run and bytes-bounded. Cloud Recommender can be disabled with `RECOMMENDER_ENABLED=false`.
 - **Human-in-the-loop for mutations.** A two-step, state-drift-aware confirmation gate is enforced at the server level. The optional recommendation export uses the same gate.
 - **Authenticated remote access.** SSE requires a Google ID token by default; authentication can be disabled only on a loopback endpoint.
@@ -16,7 +16,7 @@
 
 Managing distributed GCP infrastructure requires juggling the Cloud Console, `gcloud` CLI, and dozens of service-specific APIs. When something goes wrong at 2 AM, piecing together logs, metrics, IAM bindings, and traffic splits across ten browser tabs is slow and error-prone.
 
-**Aura Tracker GCP is a bridge.** It exposes 72 default operations, one opt-in read-only cost-reasoning operation, and one opt-in BigQuery recommendation-export operation across the GCP service modules. Connect it to Claude Desktop (or any MCP-compatible host) and ask in plain language:
+**Aura Tracker GCP is a bridge.** It exposes 73 default operations, one opt-in read-only cost-reasoning operation, and one opt-in BigQuery recommendation-export operation across the GCP service modules. Connect it to Claude Desktop (or any MCP-compatible host) and ask in plain language:
 
 > *"Which Cloud Run services have an Aura Score below 50 and what's causing it?"*
 > *"Show my production architecture."*
@@ -24,6 +24,7 @@ Managing distributed GCP infrastructure requires juggling the Cloud Console, `gc
 > *"Why did costs increase this week? Show the top offenders, new resources, idle resources, and unexpected traffic."*
 > *"Show me the Pub/Sub topics with unacknowledged message lag above 10,000."*
 > *"I need a project security audit. Show Critical, High, Medium, Low, and the score."*
+> *"Find configuration drifts between dev and prod, and say exactly which alias is missing each resource."*
 > *"Scale the `api-gateway` node pool from 3 to 5 nodes — but show me a preview first."*
 
 The LLM calls the right tools, assembles the answer, and — for any mutation — requires your explicit confirmation before touching anything.
@@ -141,12 +142,13 @@ You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured p
 | Incident response | Incident Diagnosis (1) | Correlated deployments, metrics, IAM changes, logs, dependencies, platform health |
 | FinOps | Cost Reasoning (1, opt-in), recommendation export (1, opt-in) | Historical comparison, ranked drivers, new/idle resources, traffic anomalies, BigQuery export |
 | Architecture | Topology (1), Serverless Graph (1), Architecture Graph & Diagrams (2) | Live Mermaid, Graphviz, or SVG diagrams plus full graph export |
+| Environment comparison | Drift Detection (1) | Whole-environment or component-scoped, alias-specific configuration differences |
 | IAM | Permissions test, bindings, service accounts | 3 tools |
 | Security | Project security posture | Inherited IAM/deny, secrets, serverless and GKE exposure, effective firewall policy layers, KSA/GSA identity mappings, recommendations, score |
 | Supply Chain | Artifact Registry, Cloud Build, Service Directory | 4 tools |
 | Advanced | GKE Workloads (5), GKE Mesh (1), Tagging (1) | Kubernetes-level visibility |
 
-72 tools by default; up to 74 when cost reasoning and recommendation export are configured. Full reference: [[Module Reference|Module-Reference]]
+73 tools by default; up to 75 when cost reasoning and recommendation export are configured. Full reference: [[Module Reference|Module-Reference]]
 
 ---
 
@@ -162,9 +164,10 @@ You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured p
 | [[Managing GCP Costs\|Managing-GCP-Costs]] | Paid APIs, billing alerts |
 | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] | `audit-security-posture`, `optimize-bigquery-costs`, `incident-response-helper` |
 | [[Incident Diagnosis\|Incident-Diagnosis]] | `gcp_incident_diagnose`, evidence scoring, scope safety, dependency checks |
+| [[Drift Detection\|Drift-Detection]] | `gcp_compare_environments`, supported components, alias semantics, normalization, coverage, and examples |
 | [[Cost Reasoning\|Cost-Reasoning]] | `gcp_cost_explain`, billing-export setup, drivers, safeguards, and limitations |
 | [[Recommender BigQuery Export\|Recommender-BigQuery-Export]] | Opt-in recommendation snapshot, IAM, dry-run, confirmation, and retry behavior |
 | [[Automatic Architecture Diagrams\|Automatic-Architecture-Diagrams]] | Production scoping, Mermaid, Graphviz, SVG, parameters, and examples |
 | [[MCP Resources Reference\|MCP-Resources-Reference]] | 10 built-in resources (BigQuery, Cloud Run, Storage, IAM) |
-| [[Module Reference\|Module-Reference]] | Index of 29 default modules plus optional recommendation export |
+| [[Module Reference\|Module-Reference]] | Index of 30 default modules plus optional recommendation export |
 | [[Architecture and Contributing\|Architecture-and-Contributing]] | Hexagonal architecture, adding tools |

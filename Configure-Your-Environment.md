@@ -62,6 +62,8 @@ Selection rules:
 
 When an alias exists, the real project ID is internal-only. Tool results, errors, structured content, generated prompts, MCP resources and URIs, architecture diagrams, and server instructions return `dev` or `prod`, never the associated project ID. The original user message can still contain a project ID if the user typed it, but the server does not repeat it.
 
+Two-environment drift comparisons require both selectors explicitly. They resolve independently, must identify different configured projects, and remain symmetric. Output uses the aliases directly—for example, `missing_in: dev` and `present_in: prod`. Omit `components` for a whole-environment comparison, or name one or more components to narrow it. See [[Drift Detection|Drift-Detection]].
+
 For one unaliased project, the legacy forms remain valid and the project ID may be shown:
 
 ```yaml
@@ -90,7 +92,7 @@ GCP_ENVIRONMENTS_JSON='[{"project_id":"my-company-123","alias":"dev","default":t
 
 ## Selecting Modules
 
-Omit `--modules` to start all configured default modules. There are 29 default flags plus the opt-in `recommender_export` flag. The `cost` tool remains absent unless cost reasoning is enabled, and recommendation export remains absent unless its feature flag or YAML setting is enabled. Pass a comma-separated list to restrict startup:
+Omit `--modules` to start all configured default modules. There are 30 default flags plus the opt-in `recommender_export` flag. The `cost` tool remains absent unless cost reasoning is enabled, and recommendation export remains absent unless its feature flag or YAML setting is enabled. Pass a comma-separated list to restrict startup:
 
 ```bash
 # All modules (default)
@@ -113,6 +115,9 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules incident
 
 # One-call project security posture audit
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules security
+
+# Compare two configured environments
+./aura-tracker-gcp --modules drift
 
 # One-call historical cost explanation
 GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \

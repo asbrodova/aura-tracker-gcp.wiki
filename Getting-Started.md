@@ -183,6 +183,18 @@ List my GKE workloads on dev.
 
 Aliases ignore case, and a configured project ID is also accepted as input. Responses for aliased environments contain only the alias. If you do not name an environment, the default is used.
 
+With two or more environments configured, try a symmetric drift comparison:
+
+```
+Find drifts between dev and prod.
+```
+
+```
+Compare only Cloud Run and GKE between dev and prod.
+```
+
+The response uses exact aliases—such as **Missing in dev** or **Missing in prod**—rather than calling either environment a baseline or target. See [[Drift Detection|Drift-Detection]].
+
 With a legacy unaliased project:
 
 ```
@@ -213,7 +225,7 @@ This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: tru
 
 ## Why Module Selection Matters
 
-By default, the 28 zero-configuration modules register 72 tool definitions, including the project security audit. Cost reasoning adds the 29th module flag and a 73rd tool only when its detailed billing export is explicitly configured. Every registered tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
+By default, the 29 zero-configuration modules register 73 tool definitions, including project security audit and environment drift detection. Cost reasoning adds the 30th module flag and a 74th tool only when its detailed billing export is explicitly configured. Every registered tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
 
 **That has a real cost:**
 
@@ -261,6 +273,7 @@ Pick the combination that matches your current task. These are starting points �
 | **Data stores** | `cloudsql,datastores,storage` |
 | **Observability gap analysis** | `coverage,monitoring,logging,cloudrun` |
 | **Production incident diagnosis** | `incident` |
+| **Environment drift detection** | `drift` |
 
 **Tip:** for a focused debugging session, start narrow. It's easy to restart the server with additional modules if you need them.
 
@@ -285,4 +298,5 @@ For HTTP/SSE mode, Google ID-token authentication is required by default and pub
 | Aura Score explained | [[Aura Score\|Aura-Score]] |
 | Built-in prompt workflows | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] |
 | Historical cost reasoning | [[Cost Reasoning\|Cost-Reasoning]] |
+| Environment drift detection | [[Drift Detection\|Drift-Detection]] |
 | Recommendation export | [[Recommender BigQuery Export\|Recommender-BigQuery-Export]] |

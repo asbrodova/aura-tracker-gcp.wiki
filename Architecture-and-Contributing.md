@@ -46,6 +46,7 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 | Anonymization | `internal/anonymize/` | Fail-closed scrubbing for results, structured content, errors, resources, and prompts |
 | Incident reasoning | `internal/diagnostics/` | Bounded, deterministic incident correlation over a narrow data-source interface |
 | Cost reasoning | `internal/costreasoning/` | Historical comparison, deterministic drivers, optional evidence enrichment, and response caching |
+| Drift comparison | `internal/drift/` | Cross-environment collection, normalization, matching, field comparison, and explicit coverage |
 | Models | `pkg/models/` | Shared request/response structs (no GCP SDK types) |
 | Ports | `ports/` | `GCPService` interface + `DLPService` interface |
 
@@ -55,6 +56,7 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 - SSE authentication lives at the transport boundary. The safety layer consumes only request metadata and remains transport-independent.
 - Mutation previews are stored in memory with TTL, capacity, owner/session scope, and an execution lease. Adapter methods independently enforce state-version guards.
 - Graph collection caches immutable supersets; request-specific filtering/truncation occurs afterward and rebuilds edge/group references.
+- Drift comparison resolves both configured environments independently, normalizes environment-local references, and never treats a partial collector as proof that a resource is absent.
 - Adapter construction cleans up partially initialized clients, and `Close` is safe to call more than once. `main` returns errors through `run()` so deferred cleanup executes before process exit.
 
 ---
@@ -87,7 +89,7 @@ Follow these six steps (from `CLAUDE.md`):
    - `internal/gcp/modules.go` (`moduleClientDeps`)
    - `internal/mcp/registry.go` (`AllModules`)
 
-Application-layer reasoning engines such as `internal/diagnostics` and `internal/costreasoning` must depend on narrow interfaces satisfied by `ports.GCPService`; they must not import `internal/gcp`.
+Application-layer reasoning engines such as `internal/diagnostics`, `internal/costreasoning`, and `internal/drift` must depend on narrow interfaces satisfied by `ports.GCPService`; they must not import `internal/gcp`.
 
 For a new mutation, add the method to `SafetyDecorator`, store the exact preview request, bind its plan to `requestmeta`, add a server-side drift/version guard, and test dry-run side effects, replay, concurrent confirmation, failed-execution retry, and no-op behavior.
 

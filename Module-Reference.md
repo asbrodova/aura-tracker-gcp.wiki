@@ -1,6 +1,6 @@
 # Module Reference
 
-The 29 default module flags and the optional `recommender_export` module are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools, examples, and related modules.
+The 30 default module flags and the optional `recommender_export` module are listed below. Each page follows the same structure: Overview, Required APIs, Required IAM, Tools, examples, and related modules.
 
 Each module maps to a `--modules` flag value you pass at startup. Omit `--modules` to include every default module whose runtime prerequisites are configured. The `cost` module still requires `COST_REASONING_ENABLED=true` and a detailed billing export. Recommendation export requires `RECOMMENDER_BQ_EXPORT_ENABLED=true`; when an explicit module list is used, it must also contain `recommender_export`.
 
@@ -66,6 +66,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 | `topology` | [[Service Topology]] | `get_service_topology` | no |
 | `serverlessgraph` | [[Serverless Graph]] | `export_serverless_graph` | no |
 | `archgraph` | [[Architecture Graph]] / [[Automatic Architecture Diagrams\|Automatic-Architecture-Diagrams]] | `export_architecture_graph`, `generate_architecture_diagram` | no |
+| `drift` | [[Drift Detection\|Drift-Detection]] | `compare_environments` | no |
 | `aura` | [[Aura Score]] | `get_aura_score`, `project_aura_summary`, `gke_get_aura_score`, `gcs_get_aura_score` | no |
 | `supplychain` | [[Supply Chain]] | `list_artifact_registry_repos`, `list_artifact_registry_images`, `list_cloud_build_triggers`, `list_service_directory` | no |
 
@@ -86,6 +87,9 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules gke,monitoring
 
 # Serverless stack only
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cloudrun,functions,pubsub,eventarc,scheduler,workflows,tasks
+
+# Compare two configured environments
+./aura-tracker-gcp --modules drift
 
 # Cost reasoning only (also requires billing-export environment configuration)
 GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing \
