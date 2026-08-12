@@ -216,6 +216,7 @@ Before comparison, the engine:
 - normalizes unordered arrays and aligns named objects before producing field paths;
 - preserves ordered command and argument arrays;
 - compares the current Cloud Run revision through a project-normalized safe fingerprint, detecting literal environment-value changes without returning those values;
+- compares arbitrary GKE annotation changes through sorted, private one-way fingerprints even when the number of withheld annotations is unchanged;
 - sorts resources, fields, coverage, and warnings for stable output.
 
 Normalization prevents expected deployment noise from overwhelming the answer while retaining meaningful scaling, security, networking, runtime, and application-configuration differences.
@@ -244,6 +245,7 @@ The top-level `coverage_status` is `partial` when any requested component has a 
 - Secret Manager payloads are never requested.
 - Cloud Run literal environment values contribute only to a one-way configuration fingerprint.
 - GKE literal environment-variable values are compared in memory but replaced with `[REDACTED]` in reported differences.
+- Arbitrary GKE annotation values and their fingerprints never serialize; fingerprint differences are replaced with `[REDACTED]`.
 - Secret references are represented by names, never secret payloads.
 - Configured project IDs are replaced by aliases in results, errors, coverage messages, and summaries.
 - The regular anonymization middleware still runs after drift comparison when `ANONYMIZE_ENABLED=true`.
@@ -261,7 +263,7 @@ For example:
 | Cloud Run | [[Cloud Run]] |
 | GKE clusters and workloads | [[GKE]], [[GKE Workloads]] |
 | Networking | [[Networking]], [[Serverless VPC Access]] |
-| Pub/Sub and eventing | [[Pub/Sub]], [[Eventarc]], [[Cloud Scheduler]], [[Cloud Workflows]], [[Cloud Tasks]] |
+| Pub/Sub and eventing | [[Pub/Sub|Pub-Sub]], [[Eventarc]], [[Cloud Scheduler]], [[Cloud Workflows]], [[Cloud Tasks]] |
 | BigQuery metadata and schemas | [[MCP Resources Reference|MCP-Resources-Reference]] |
 | Data and storage | [[Cloud SQL]], [[Data Stores]], [[Cloud Storage]] |
 | IAM and secrets | [[IAM]], [[Secret Manager]] |

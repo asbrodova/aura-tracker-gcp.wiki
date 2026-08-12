@@ -17,6 +17,16 @@ The Aura Score module computes a composite health and efficiency score (0–100)
 | 50–79 | 🟡 Yellow | Degraded or over-provisioned |
 | 0–49 | 🔴 Red | Action required |
 
+`coverage_status` is separate from the score band:
+
+| Coverage | Meaning |
+|----------|---------|
+| `complete` | Every expected core signal was observed |
+| `partial` | The score uses only observed signals; warnings list what is missing |
+| `unavailable` | No expected signal was observed. The response band is `unavailable` and the UI shows `⚪ N/A`; this is neither healthy nor critical |
+
+Missing telemetry is never substituted with a numeric zero. Labels and reasons are generated only from observed signals, so an unavailable CPU, slot, or control-plane metric cannot create a false idle or error diagnosis.
+
 ---
 
 ## Enable This Module
@@ -77,6 +87,8 @@ gcloud services enable recommender.googleapis.com
 | **BigQuery** | Job failure rate 60% + Slot utilization 20% + Storage bytes 20% |
 | **GKE** | Node CPU 35% + Node memory 35% + Pod restart rate 20% + Control plane health 10% |
 
+Cloud Run error rate and BigQuery job failure rate are ratios. When the total request/job count is positive but the error-only series is absent, Aura treats the numerator as a valid zero. A missing or zero denominator keeps the ratio unavailable.
+
 ### Efficiency Score (40% of total)
 
 - Derived from utilization metrics
@@ -104,7 +116,7 @@ Computes the Aura Score for a single resource.
 | `region` | yes | Resource region |
 | `resource_name` | yes | Resource name |
 
-**Returns:** Score (0–100), band (green/yellow/red), health score, efficiency score, list of actionable reasons (e.g. "CPU at 2% — consider min-instances=0"), Recommender recommendations (if enabled).
+**Returns:** Score (0–100), band (green/yellow/red), health score, efficiency score, per-signal availability, coverage status/counts, warnings, actionable reasons (e.g. "CPU at 2% — consider min-instances=0"), and Recommender recommendations (if enabled). When coverage is unavailable, treat the score fields as placeholders and use the `⚪ N/A` display and coverage fields.
 
 ---
 
@@ -117,9 +129,11 @@ Scores all Cloud Run services, Cloud SQL instances, BigQuery datasets, and GKE c
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `resource_kind` | no | Filter to a single resource type |
+| `region` | no | Limit Cloud Run and GKE discovery to one region or zone |
 
-**Returns:** All scored resources with score, band, and top reason per resource. Total count per band.
+**Returns:** Scored resources sorted worst-first, followed by unavailable resources. Unavailable rows render as `⚪ N/A` and are counted separately instead of inflating the critical count. `truncated` and `warnings` are returned when the bounded project inventory cannot cover every resource.
+
+Project summaries are intentionally capped at 100 resources and use the longer bounded graph-operation timeout, because every resource fans out into several metric reads. Narrow large projects with `region` and review `truncated`/`warnings` before treating the result as complete.
 
 ---
 

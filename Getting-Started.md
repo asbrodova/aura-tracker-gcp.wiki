@@ -73,13 +73,17 @@ The server uses [Application Default Credentials (ADC)](https://cloud.google.com
 gcloud auth application-default login
 ```
 
-### Use a Service Account (recommended for production)
+### Use a Service Account
 
 Create a dedicated service account with least-privilege roles (see [[Security and Safety|Security-and-Safety#Least-Privilege-IAM-Guide]]):
 
 ```bash
 # Idempotent setup: create the account or reconcile its core roles
 PROJECT_ID=my-project bash scripts/setup-iam.sh
+
+# Optional: authorize a developer for keyless local impersonated ADC
+PROJECT_ID=my-project LOCAL_IMPERSONATION_PRINCIPAL=user:developer@example.com \
+  bash scripts/setup-iam.sh
 
 # Optional APIs and roles can be enabled now or on a later run
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
@@ -92,23 +96,12 @@ PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true \
   SECURITY_AUDIT_ORGANIZATION_ID=123456789 bash scripts/setup-iam.sh
 
-# Or manually
-gcloud iam service-accounts create aura-tracker \
-  --display-name="Aura Tracker GCP" \
-  --project=MY_PROJECT
-
-gcloud projects add-iam-policy-binding MY_PROJECT \
-  --member="serviceAccount:aura-tracker@MY_PROJECT.iam.gserviceaccount.com" \
-  --role="roles/run.viewer"
-# ... repeat for each role in the IAM guide
-
-gcloud iam service-accounts keys create key.json \
-  --iam-account=aura-tracker@MY_PROJECT.iam.gserviceaccount.com
-
-export GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json
+# Then create local ADC without a service-account key file
+gcloud auth application-default login \
+  --impersonate-service-account=aura-tracker-mcp@my-project.iam.gserviceaccount.com
 ```
 
-Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account and reconciles requested roles on every run. `SECURITY_AUDIT_ENABLED=true` adds the read-only project and fleet roles; Kubernetes object inspection also requires the RBAC template documented in [[Security Posture|Security-Posture#Required-APIs-and-IAM]]. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` enable their respective APIs; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: a false or omitted flag does not disable an API or revoke access.
+Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account, always enables `iamcredentials.googleapis.com`, and reconciles requested roles on every run. When `LOCAL_IMPERSONATION_PRINCIPAL` is set, it grants `roles/iam.serviceAccountTokenCreator` to that user, group, or service account on the Aura Tracker service account only. `SECURITY_AUDIT_ENABLED=true` adds the read-only project and fleet roles; Kubernetes object inspection also requires the RBAC template documented in [[Security Posture|Security-Posture#Required-APIs-and-IAM]]. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` enable their respective APIs; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: a false or omitted flag does not disable an API or revoke access. For production, attach the service account to Cloud Run or use Workload Identity Federation for GKE instead of creating a key.
 
 For multiple environments, the same ADC identity must have the required roles in every configured project. Run `scripts/setup-iam.sh` once per real project ID; aliases such as `dev` and `prod` are runtime chat selectors, not identifiers accepted by `gcloud`.
 
@@ -292,7 +285,7 @@ For HTTP/SSE mode, Google ID-token authentication is required by default and pub
 | Topic | Page |
 |-------|------|
 | All environment variables | [[Configure Your Environment\|Configure-Your-Environment]] |
-| Safety defaults and HITL details | [[Safety & Cost Safeguards\|Safety-and-Cost-Safeguards]] |
+| Safety defaults and mutation approval boundary | [[Safety & Cost Safeguards\|Safety-and-Cost-Safeguards]] |
 | PII scrubbing setup | [[Security and Safety\|Security-and-Safety#PII-Scrubbing-Anonymization-Engine]] |
 | All module names and what they expose | [[Module Reference\|Module-Reference]] |
 | Aura Score explained | [[Aura Score\|Aura-Score]] |

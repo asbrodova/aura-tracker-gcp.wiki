@@ -4,13 +4,15 @@ MCP Resources are **read-only data sources** that the LLM can access directly wi
 
 Unlike tools, resources are identified by URI rather than name. The LLM reads them as context when composing answers.
 
+Resource content is fail-closed at 4 MiB after project-alias replacement and anonymization. Inventory-backed resources also inherit adapter-side item caps. If a resource is too large, use the equivalent paginated tool or narrow the request; the server returns an error instead of constructing an unbounded MCP response.
+
 In the URI templates below, `{project}` is an environment selector, not necessarily a literal GCP project ID. It accepts a configured alias or project ID. For an aliased environment, resource listings, returned content, and generated URIs expose only the alias—for example, `gcp://dev/bigquery/datasets`. Use static resource URIs exactly as advertised by `resources/list`; aliases in chat and template resolution are case-insensitive. If a single project has no alias, its project ID remains visible.
 
 ---
 
 ## Static Resources
 
-These URIs resolve to a full snapshot of the resource type.
+These URIs resolve to a bounded snapshot of the resource type.
 
 ### `gcp://{project}/bigquery/datasets`
 
@@ -25,9 +27,9 @@ All BigQuery datasets in the project.
 
 ### `gcp://{project}/cloudrun/services`
 
-All Cloud Run services across all regions.
+Bounded Cloud Run service inventory across all regions.
 
-**Returns:** Service name, region, URL, latest revision, traffic allocation, labels.
+**Returns:** Service name, region, URL, last-modified timestamp, labels, and truncation state.
 
 **Required API:** `run.googleapis.com`
 **Required role:** `roles/run.viewer`

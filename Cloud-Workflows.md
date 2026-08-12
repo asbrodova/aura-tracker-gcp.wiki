@@ -46,9 +46,9 @@ Lists Cloud Workflows in the project.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `location` | no | Region; `-` or omit for all regions |
+| `region` | no | Region; `-` or omit for all regions |
 
-**Returns:** Workflow name, region, state (ACTIVE / UNAVAILABLE), revision ID, service account, create time, update time, labels.
+**Returns:** Workflow name, region, state, revision ID, description, last-modified time, labels, per-region errors, and `truncated`. All-region collection shares a 1,000-item budget across discovered regions.
 
 ---
 

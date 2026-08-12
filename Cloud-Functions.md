@@ -39,7 +39,7 @@ gcloud services enable cloudfunctions.googleapis.com
 
 ### `gcp_functions_list`
 
-Lists Cloud Functions in the project.
+Lists a bounded Cloud Functions inventory in the project.
 
 **Parameters:**
 
@@ -49,7 +49,7 @@ Lists Cloud Functions in the project.
 | `region` | no | Filter by region; `-` or omit for all regions |
 | `generation` | no | `1`, `2`, or `both` (default: `both`) |
 
-**Returns:** Function name, region, generation, runtime, trigger type (HTTP/Pub/Sub/Event), state, service account.
+**Returns:** Function name, region, generation, runtime/state metadata available from the backing API, URL, labels, and `truncated`. Combined Gen 1/Gen 2 discovery stops at 1,000 upstream items.
 
 ---
 

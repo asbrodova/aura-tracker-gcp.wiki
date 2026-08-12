@@ -64,7 +64,7 @@ Discovers dependencies for a single Cloud Run service.
 | Secret Manager volume mounts | Secret dependencies |
 | Pub/Sub push subscriptions | Topics this service receives messages from |
 
-**Returns:** Dependency nodes (with kind, name, region), directed edges (with relationship type and evidence source), confidence level (high/medium/low), relationship summary.
+**Returns:** Dependency nodes (with kind, name, region), directed edges (with relationship type and evidence source), confidence level (high/medium/low), relationship summary, and warnings. Pub/Sub push discovery stops at 1,000 subscriptions; when more exist, partial matches are retained and the report includes a truncation warning.
 
 ---
 

@@ -1,8 +1,8 @@
 # Security & Safety
 
-> For a high-level overview of what's safe by default with no configuration, see [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]. This page covers technical implementation details: HITL flow, PII scrubbing, rate limits, and IAM roles.
+> For a high-level overview of what's safe by default with no configuration, see [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]. This page covers technical implementation details: mutation confirmation, the human-approval boundary, PII scrubbing, rate limits, and IAM roles.
 
-Aura Tracker GCP is designed on the principle that **the LLM proposes, you approve**. With the default safety configuration, no mutation reaches GCP without an explicit human confirmation step.
+Aura Tracker GCP uses a server-enforced preview/confirmation protocol. With the default safety configuration, no mutation reaches GCP without a valid plan and a second confirmation call. The server does not independently attest that a distinct human made that call; clients and deployment policy are responsible for mandatory human approval.
 
 ## SSE Caller Authentication
 
@@ -17,7 +17,7 @@ Authentication can be disabled only for a loopback `MCP_BASE_URL`; in that mode 
 
 ---
 
-## Human-in-the-Loop Mutations
+## Mutation Operations
 
 Two default tools can change GCP state, and a third opt-in tool can write recommendation rows to BigQuery:
 
@@ -27,7 +27,7 @@ Two default tools can change GCP state, and a third opt-in tool can write recomm
 | `gcp_cloudrun_update_traffic` | Cloud Run traffic split percentages |
 | `gcp_export_recommendations_to_bq` | BigQuery table creation and recommendation-row inserts; registered only when explicitly enabled |
 
-All registered mutations are protected by a **two-step confirmation flow** enforced at the server level — the LLM cannot bypass it.
+All registered mutations are protected by a **two-step confirmation flow** enforced at the server level. The protocol prevents a direct one-call write, binds execution to previewed parameters, and rejects invalid plans. It does not prevent an autonomous client from making both calls.
 
 ---
 
@@ -41,11 +41,9 @@ Step 1 — Preview
   Server performs read-only discovery and previews the change (no write API call)
   Returns: plan_id, human-readable description, expires_in=10min
         ↓
-  LLM presents the preview to YOU
-        ↓
-  ★ YOU decide: approve or reject ★
+  MCP client may present the preview to a human or policy engine
 
-Step 2 — Execute (only after your explicit approval)
+Step 2 — Execute (valid confirmation call required)
 ─────────────────────────────────────────────────
   LLM calls tool with confirm_plan_id=<plan_id>
         ↓
@@ -68,6 +66,7 @@ Step 2 — Execute (only after your explicit approval)
 - Under authenticated SSE, plans are scoped to the validated caller and MCP session. A different caller or session cannot confirm the plan.
 - Both dry-run and confirmation are logged. Logs include actor, correlation ID, project, target, and before/after details.
 - `SAFETY_ENABLED=false` is limited to local stdio development. The server refuses it with SSE.
+- Requiring a distinct human is a client/deployment control. Use a client approval UI, separate approver identity, or external policy gate when that requirement is mandatory.
 
 ---
 
@@ -179,6 +178,7 @@ Use the idempotent team-admin setup to create or reconcile the service account. 
 
 ```bash
 PROJECT_ID=my-project bash scripts/setup-iam.sh
+PROJECT_ID=my-project LOCAL_IMPERSONATION_PRINCIPAL=user:developer@example.com bash scripts/setup-iam.sh
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true bash scripts/setup-iam.sh
@@ -186,7 +186,7 @@ PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_b
 PROJECT_ID=my-project MUTATION_ROLES=true bash scripts/setup-iam.sh
 ```
 
-The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. Security audit setup enables the read-only project/fleet APIs and roles; complete ancestor IAM/deny coverage additionally requires `SECURITY_AUDIT_ORGANIZATION_ID`, while Kubernetes evidence requires the read-only RBAC template. Cost reasoning enables BigQuery and Cloud Asset Inventory and reconciles its read-only cross-project roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
+The script always enables the IAM Service Account Credentials API. `LOCAL_IMPERSONATION_PRINCIPAL` grants Token Creator on the Aura Tracker service account only, enabling keyless impersonated ADC. The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. Security audit setup enables the read-only project/fleet APIs and roles; complete ancestor IAM/deny coverage additionally requires `SECURITY_AUDIT_ORGANIZATION_ID`, while Kubernetes evidence requires the read-only RBAC template. Cost reasoning enables BigQuery and Cloud Asset Inventory and reconciles its read-only cross-project roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
 
 ### Additionally for Security Posture
 

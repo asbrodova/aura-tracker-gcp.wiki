@@ -46,9 +46,9 @@ Lists Cloud Tasks queues in the project.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `location` | no | Region; `-` or omit for all regions |
+| `region` | no | Region; `-` or omit for all regions |
 
-**Returns:** Queue name, region, state (RUNNING / PAUSED / DISABLED), rate limits (max dispatches/second, max concurrent dispatches), retry config (max attempts, max backoff, min backoff), routing override.
+**Returns:** Queue name, region, state, per-region errors, and `truncated`. All-region collection shares a 1,000-item budget across discovered regions.
 
 ---
 

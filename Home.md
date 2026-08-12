@@ -3,9 +3,9 @@
 > An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that gives LLMs structured, safe access to your Google Cloud Platform infrastructure.
 
 **Safe by default — no configuration required:**
-- **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations require explicit human confirmation before anything changes in GCP.
+- **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations require a valid preview plan and confirmation call before anything changes in GCP.
 - **Explicit cost controls.** Chargeable BigQuery cost reasoning is off until `COST_REASONING_ENABLED=true`; each query is dry-run and bytes-bounded. Cloud Recommender can be disabled with `RECOMMENDER_ENABLED=false`.
-- **Human-in-the-loop for mutations.** A two-step, state-drift-aware confirmation gate is enforced at the server level. The optional recommendation export uses the same gate.
+- **Two-step mutation gate.** A state-drift-aware preview/confirmation protocol is enforced at the server level. The optional recommendation export uses the same gate. The server cannot prove that a distinct human initiated the second call; mandatory human review must be enforced by the MCP client or deployment policy.
 - **Authenticated remote access.** SSE requires a Google ID token by default; authentication can be disabled only on a loopback endpoint.
 
 → Full details: [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]
@@ -27,7 +27,7 @@ Managing distributed GCP infrastructure requires juggling the Cloud Console, `gc
 > *"Find configuration drifts between dev and prod, and say exactly which alias is missing each resource."*
 > *"Scale the `api-gateway` node pool from 3 to 5 nodes — but show me a preview first."*
 
-The LLM calls the right tools, assembles the answer, and — for any mutation — requires your explicit confirmation before touching anything.
+The LLM calls the right tools and assembles the answer. For mutations, the server requires a valid preview plan and a second confirmation call before touching GCP; use a client approval UI or organizational policy when a distinct human must approve that second call.
 
 ---
 
@@ -156,7 +156,7 @@ You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured p
 
 | Page | What it covers |
 |------|---------------|
-| [[Safety & Cost Safeguards\|Safety-and-Cost-Safeguards]] | Default safety posture, no-surprise-bill guarantee, HITL confirmation |
+| [[Safety & Cost Safeguards\|Safety-and-Cost-Safeguards]] | Default safety posture, cost controls, mutation protocol, and the human-approval boundary |
 | [[Getting Started\|Getting-Started]] | Prerequisites, install, auth, first query, module selection |
 | [[Configure Your Environment\|Configure-Your-Environment]] | All env vars, `--modules` flag, SSE mode |
 | [[Security and Safety\|Security-and-Safety]] | PII scrubbing, IAM least-privilege guide |

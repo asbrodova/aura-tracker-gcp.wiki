@@ -39,16 +39,16 @@ gcloud services enable eventarc.googleapis.com
 
 ### `gcp_eventarc_list_triggers`
 
-Lists all Eventarc triggers in the project.
+Lists a bounded Eventarc trigger inventory in the project.
 
 **Parameters:**
 
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `location` | no | Region; `-` or omit for all regions |
+| `region` | no | Region; `-` or omit for all regions |
 
-**Returns:** Trigger name, location, destination kind (Cloud Run / Cloud Functions / GKE / Workflows), destination name, Pub/Sub transport topic, service account, state.
+**Returns:** Trigger name, region, destination kind/URN, Pub/Sub transport topic, service account, filters, labels, last-modified time, per-region errors, and `truncated`. All-region collection shares a 1,000-item budget across discovered regions.
 
 ---
 

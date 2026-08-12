@@ -9,6 +9,8 @@
 
 The Cloud Run module provides read and write access to Cloud Run services and jobs in your GCP project. Use it to inspect traffic splits, diagnose revision rollouts, audit job execution history, and — with explicit confirmation — update traffic routing between revisions.
 
+Service and job inventories stop upstream collection at 1,000 items and return `truncated: true` at the safety cap. Narrow by region before treating an all-region inventory as complete.
+
 ---
 
 ## Enable This Module
@@ -57,16 +59,16 @@ See [[Security and Safety]] for how to grant these to a dedicated service accoun
 
 ### `gcp_cloudrun_list_services`
 
-Lists all Cloud Run services across one or all regions.
+Lists a bounded Cloud Run service inventory in one region.
 
 **Parameters:**
 
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `region` | no | Filter to a single region; omit for all regions |
+| `region` | yes | GCP region, for example `us-central1` |
 
-**Returns:** Service name, region, URL, latest revision name, traffic splits, labels, creation time.
+**Returns:** Service name, region, URL, last-modified timestamp, labels, and `truncated` when the 1,000-item cap is reached. Use `gcp_cloudrun_get_service_details` for traffic and revision details.
 
 ---
 
@@ -113,7 +115,7 @@ See [[Security and Safety#Two-Step Confirmation Flow]] for the full confirmation
 
 ### `gcp_cloudrun_list_jobs`
 
-Lists Cloud Run Jobs across one or all regions.
+Lists a bounded Cloud Run Jobs inventory across one or all regions.
 
 **Parameters:**
 
@@ -122,7 +124,7 @@ Lists Cloud Run Jobs across one or all regions.
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Filter by region; `"-"` or omit for all regions |
 
-**Returns:** Job name, region, container image, task count, parallelism, service account.
+**Returns:** Job name, region, last-modified timestamp, task count, parallelism, labels, latest execution, and `truncated` when the 1,000-item cap is reached.
 
 ---
 
@@ -165,7 +167,7 @@ These resources are available without a tool call. An LLM can read them directly
 
 | Resource URI | Contents |
 |---|---|
-| `gcp://{project}/cloudrun/services` | All Cloud Run services across all regions |
+| `gcp://{project}/cloudrun/services` | Bounded Cloud Run service inventory across all regions |
 | `gcp://{project}/cloudrun/{region}/{service}` | Single service: URL, traffic splits |
 | `gcp://{project}/cloudrun/{region}/{service}/revisions` | Revision list with traffic allocation |
 

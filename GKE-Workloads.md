@@ -51,8 +51,11 @@ Lists all workloads (Deployments, StatefulSets, DaemonSets, CronJobs, Jobs) acro
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
+| `kind` | no | `Deployment`, `StatefulSet`, `DaemonSet`, `CronJob`, or `Job`; unsupported values are rejected before cluster access |
+| `page_size` | no | Total result cap, default 500 and maximum 1,000 |
+| `page_token` | no | Opaque token returned by the previous page |
 
-**Returns:** Workload name, kind, namespace, replicas (desired/ready/available), container images, service account, service-account-token automount override, and secret references.
+**Returns:** Workload name, canonical kind, namespace, replicas, primary image, service account, service-account-token automount override, secret references, `next_page_token`, and `truncated`. Pagination continues across workload kinds without exposing native Kubernetes continuation tokens.
 
 ---
 
@@ -68,10 +71,10 @@ Gets full specification for a single workload.
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | yes | Kubernetes namespace |
-| `workload_kind` | yes | `Deployment`, `StatefulSet`, `DaemonSet`, `CronJob`, or `Job` |
-| `workload_name` | yes | Workload name |
+| `kind` | yes | `Deployment`, `StatefulSet`, `DaemonSet`, `CronJob`, or `Job`; list-result constants such as `gke_deployment` are also accepted |
+| `name` | yes | Workload name |
 
-**Returns:** Container specs (image, env vars, resource requests/limits), node selector, tolerations, affinity, service account, volume mounts.
+**Returns:** Secret-safe container specs, environment-variable source metadata, requests/limits, node selector, tolerations, service account, allowlisted boolean annotations, and `annotations_omitted`. Literal environment values and arbitrary annotation values never serialize. Private fingerprints allow drift detection to notice value changes without exposing values or hashes.
 
 ---
 

@@ -148,8 +148,9 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 | `SECURITY_AUDIT_ORGANIZATION_ID` | empty | When set with security audit enabled, reconcile read-only hierarchy IAM and deny-policy roles on this organization |
 | `SERVICE_HEALTH_ENABLED` | `false` | Enable `servicehealth.googleapis.com` and reconcile `roles/servicehealth.viewer` |
 | `COST_REASONING_ENABLED` | `false` | Enable BigQuery/Cloud Asset APIs and reconcile cross-project cost-analysis roles |
+| `LOCAL_IMPERSONATION_PRINCIPAL` | empty | Enable the IAM Service Account Credentials API and grant this `user:`, `group:`, or `serviceAccount:` principal Token Creator on the Aura Tracker service account for keyless local ADC |
 
-When the setup script enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
+The setup script always enables `iamcredentials.googleapis.com`; it grants Token Creator only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
 
 Run `scripts/setup-iam.sh` for every actual project configured under `environments`; aliases are server-side selectors and are not valid GCP IAM targets.
 

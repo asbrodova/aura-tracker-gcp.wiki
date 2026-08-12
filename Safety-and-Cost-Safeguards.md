@@ -53,22 +53,22 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 | `gcp_cloudrun_update_traffic` | Cloud Run traffic split percentages |
 | `gcp_export_recommendations_to_bq` *(opt-in)* | BigQuery table creation and active-recommendation inserts |
 
-Every registered mutation requires the same two-step human confirmation before executing (see below).
+Every registered mutation requires the same server-enforced two-call protocol before executing (see below). A client may put a human approval UI between those calls, but the server cannot independently verify that a distinct human approved the confirmation.
 
 ### Additional Read-Only Guarantees
 
 - **Secret Manager:** only secret and version metadata (names, state, timestamps, rotation, expiry, and references) is returned. Secret payloads are never fetched.
 - **Security posture:** audits run in memory, cache reports for five minutes, log counts rather than finding evidence, and never apply remediation automatically. Ancestor and cluster failures reduce granular coverage instead of being reported as secure.
-- **GKE Workloads:** secret references in pod environment variables are masked in the response before the LLM sees them.
-- **Drift detection:** Secret Manager payloads are never read, Cloud Run environment values are compared only through a safe fingerprint, and GKE literal environment values are redacted from differences.
+- **GKE Workloads:** literal values are withheld, secret and ConfigMap references expose names only, and arbitrary annotation values never serialize.
+- **Drift detection:** Secret Manager payloads are never read. Cloud Run environment values, GKE literal environment values, and withheld GKE annotations are compared through private one-way fingerprints whose reported difference values are always `[REDACTED]`.
 - **No external calls:** the server makes no outbound requests except to GCP service endpoints.
 - **No data persistence:** results flow directly from GCP to your LLM. Nothing is stored outside your environment.
 
 ---
 
-## Human-in-the-Loop: Mutation Confirmation
+## Two-Step Mutation Confirmation
 
-Every mutation listed above is protected by a mandatory two-step confirmation flow enforced at the server level. The LLM **cannot bypass it**.
+With `SAFETY_ENABLED=true`, every mutation listed above is protected by a two-step confirmation protocol enforced at the server boundary. A write cannot execute without a matching, unexpired `plan_id`, but the server does **not** prove that the second call came from a distinct human. Mandatory human-in-the-loop approval therefore depends on the MCP client, an external approval service, or deployment policy.
 
 ```
 Step 1 — Preview (read-only GCP discovery; no write call)
@@ -80,11 +80,9 @@ Step 1 — Preview (read-only GCP discovery; no write call)
   Server generates a plan: what would change, current state vs. desired
   Returns: plan_id + human-readable preview + 10-minute expiry
         ↓
-  LLM presents the preview to YOU
-        ↓
-  ★ YOU decide: approve or reject ★
+  MCP client may present the preview to a human or policy engine
 
-Step 2 — Execute (only after your explicit approval)
+Step 2 — Execute (valid confirmation call required)
 ──────────────────────────────────────────────────────
   You say: "Yes, proceed"
         ↓
@@ -114,7 +112,7 @@ Step 2 — Execute (only after your explicit approval)
 SAFETY_ENABLED=false GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 ```
 
-The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. This override is accepted only with stdio; startup fails if it is combined with SSE.
+The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. This override is accepted only with stdio; startup fails if it is combined with SSE. This supported override is another reason the protocol must not be described as an unconditional human-approval guarantee.
 
 ---
 
@@ -126,7 +124,7 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. This overr
 | Recommendation BigQuery export | ❌ Disabled | `RECOMMENDER_BQ_EXPORT_ENABLED=true` |
 | Cost reasoning (BigQuery queries) | ❌ Disabled | `COST_REASONING_ENABLED=true` plus billing-export configuration |
 | PII / credential scrubbing | ❌ Disabled | `ANONYMIZE_ENABLED=true` |
-| Mutation confirmation gate (HITL) | ✅ Enabled | `SAFETY_ENABLED=false` (dev only) |
+| Two-step mutation protocol | ✅ Enabled | `SAFETY_ENABLED=false` (local stdio only) |
 | SSE caller authentication | ✅ Required | May be disabled only for a loopback endpoint |
 | Secret Manager value reads | ❌ Never | Not configurable |
 

@@ -6,6 +6,12 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 
 ---
 
+## Inventory Safety
+
+List operations are bounded before their results are assembled in memory. APIs with caller pagination return `next_page_token` and `truncated`; general unpaged inventory endpoints stop at 1,000 items and expose `truncated` where applicable. The higher-cost Aura project summary uses a 100-resource cap. All-region Scheduler, Eventarc, Tasks, and Workflows discovery divides the same 1,000-item budget across discovered regions and reports per-region truncation as a coverage error. MCP tool and resource payloads also fail closed above 4 MiB. Narrow large inventories by region, namespace, kind, filter, or a service-specific page token rather than treating a truncated response as complete.
+
+---
+
 ## Compute
 
 | Module flag | Page | Tools | Mutation? |
@@ -20,7 +26,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 
 | Module flag | Page | Tools | Mutation? |
 |------------|------|-------|-----------|
-| `pubsub` | [[Pub/Sub]] | `list_topics`, `inspect_topic_health`, `list_subscriptions` | no |
+| `pubsub` | [[Pub/Sub|Pub-Sub]] | `list_topics`, `inspect_topic_health`, `list_subscriptions` | no |
 | `eventarc` | [[Eventarc]] | `list_triggers`, `get_trigger` | no |
 | `scheduler` | [[Cloud Scheduler]] | `list_jobs` | no |
 | `workflows` | [[Cloud Workflows]] | `list`, `list_executions` | no |

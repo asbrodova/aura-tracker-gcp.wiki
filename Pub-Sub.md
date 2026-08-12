@@ -39,7 +39,7 @@ gcloud services enable pubsub.googleapis.com
 
 ### `gcp_pubsub_list_topics`
 
-Lists all Pub/Sub topics in the project.
+Lists a bounded Pub/Sub topic inventory in the project.
 
 **Parameters:**
 
@@ -47,13 +47,13 @@ Lists all Pub/Sub topics in the project.
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
-**Returns:** Topic name, labels, subscription count, KMS key name (if CMEK).
+**Returns:** Topic name, labels, bounded subscription count, `subscription_count_truncated`, and top-level `truncated`. Collection stops at 1,000 topics. Subscription counts come from one project-wide scan capped at 1,000 subscriptions, avoiding an unbounded per-topic fan-out; every potentially incomplete count is marked `subscription_count_truncated`.
 
 ---
 
 ### `gcp_pubsub_inspect_topic_health`
 
-Fetches subscription lag and unacknowledged message counts for all subscriptions on a topic.
+Fetches bounded subscription health metadata for a topic.
 
 **Parameters:**
 
@@ -62,13 +62,13 @@ Fetches subscription lag and unacknowledged message counts for all subscriptions
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `topic_name` | yes | Topic name (short form or full resource name) |
 
-**Returns:** Per-subscription oldest unacked message age, undelivered message count, delivery type (push/pull), dead-letter topic name (if configured).
+**Returns:** Per-subscription acknowledgement-deadline information and issues. Inspection stops at 1,000 subscriptions and records an issue when truncated.
 
 ---
 
 ### `gcp_pubsub_list_subscriptions`
 
-Lists all subscriptions in the project.
+Lists a bounded subscription inventory in the project.
 
 **Parameters:**
 
@@ -77,7 +77,7 @@ Lists all subscriptions in the project.
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `topic` | no | Filter to subscriptions on a specific topic |
 
-**Returns:** Subscription name, topic, delivery type, push endpoint URL, ack deadline, retain acknowledged messages, dead-letter topic, expiration policy.
+**Returns:** Subscription name, topic, push endpoint, dead-letter topic, filter, and `truncated`. Collection stops at 1,000 subscriptions.
 
 ---
 

@@ -9,6 +9,8 @@
 
 The Networking module provides visibility into GCP network infrastructure: load balancers, URL maps, Network Endpoint Groups (NEGs), API Gateways, VPC networks, subnets, and Private Service Connect consumer endpoints.
 
+Every list stops upstream collection at 1,000 matching items and returns `truncated: true` when the safety cap is reached. Narrow by region or network before making completeness claims.
+
 ---
 
 ## Enable This Module

@@ -41,7 +41,7 @@ gcloud services enable secretmanager.googleapis.com
 
 ### `gcp_secretmanager_list`
 
-Lists secrets in the project.
+Lists bounded secret metadata in the project.
 
 **Parameters:**
 
@@ -50,7 +50,7 @@ Lists secrets in the project.
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `filter` | no | [Cloud Resource Manager filter expression](https://cloud.google.com/secret-manager/docs/filtering) |
 
-**Returns:** Secret name, create time, labels, replication type (AUTOMATIC / USER_MANAGED with regions), version count, next rotation time (if rotation is configured).
+**Returns:** Secret name, create time, labels, replication type, Cloud Run references when requested, `truncated`, and `references_truncated`. Secret collection and optional reference scanning each stop at 1,000 upstream items; `references_truncated` explicitly identifies an incomplete best-effort reference scan. Secret payloads are never requested.
 
 ---
 
