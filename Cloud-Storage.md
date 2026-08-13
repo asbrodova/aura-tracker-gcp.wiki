@@ -31,7 +31,8 @@ gcloud services enable storage.googleapis.com
 
 | Role | Tools that need it |
 |------|--------------------|
-| `roles/storage.objectViewer` | All tools |
+| `roles/storage.bucketViewer` | Bucket listing and metadata |
+| `roles/storage.objectViewer` | Object listing |
 
 ---
 

@@ -7,7 +7,7 @@
 
 ## Overview
 
-The Service Topology module discovers direct dependencies of a single Cloud Run service. It infers relationships from service configuration (annotations, environment variables, VPC connector) and Pub/Sub subscription metadata — answering "what does this service depend on?" without requiring a full architecture graph.
+The Service Topology module discovers direct dependencies of a single Cloud Run service. It infers relationships from service configuration (annotations, environment-variable names and typed references, VPC connector) and Pub/Sub subscription metadata—answering "what does this service depend on?" without requiring a full architecture graph.
 
 For project-wide dependency mapping, see [[Architecture Graph]].
 
@@ -24,7 +24,7 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules topology
 ## Required GCP APIs
 
 ```bash
-gcloud services enable run.googleapis.com pubsub.googleapis.com monitoring.googleapis.com
+gcloud services enable run.googleapis.com pubsub.googleapis.com
 ```
 
 ---
@@ -35,7 +35,6 @@ gcloud services enable run.googleapis.com pubsub.googleapis.com monitoring.googl
 |------|--------------------|
 | `roles/run.viewer` | Cloud Run service spec |
 | `roles/pubsub.viewer` | Pub/Sub subscription discovery |
-| `roles/monitoring.viewer` | Subscription metric-based discovery |
 
 ---
 
@@ -60,11 +59,13 @@ Discovers dependencies for a single Cloud Run service.
 |--------|------------------|
 | `run.googleapis.com/cloudsql-instances` annotation | Cloud SQL instance dependencies |
 | VPC connector annotation | VPC connectivity |
-| Environment variables | Database URLs, Pub/Sub topic names, GCS bucket names, Redis hosts, Secret references |
+| Environment variables | Typed Pub/Sub/GCS/Secret references and the presence of database/cache endpoints; raw endpoint values are withheld |
 | Secret Manager volume mounts | Secret dependencies |
 | Pub/Sub push subscriptions | Topics this service receives messages from |
 
-**Returns:** Dependency nodes (with kind, name, region), directed edges (with relationship type and evidence source), confidence level (high/medium/low), relationship summary, and warnings. Pub/Sub push discovery stops at 1,000 subscriptions; when more exist, partial matches are retained and the report includes a truncation warning.
+**Returns:** Dependency nodes (with kind, name, region), directed edges (including `has_subscription`, `pushes_to`, and `triggers`), confidence level, relationship summary, and warnings. Database/cache environment values never become node IDs or names; only a validated environment-variable name and a generic “value withheld” label remain. Pub/Sub push discovery scans at most 1,000 subscriptions and matches Cloud Run endpoints only at a URL boundary, so a service URL cannot match a different service whose hostname merely shares a prefix.
+
+At `depth=2`, the collector follows only direct Pub/Sub neighbors: a directly referenced topic expands to its subscriptions and known Cloud Run push consumers, while a directly referenced subscription expands to its own topic/consumer without traversing unrelated sibling subscriptions. Cloud Run inventory truncation and unresolved push targets appear as warnings.
 
 ---
 

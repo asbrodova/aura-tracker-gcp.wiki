@@ -178,6 +178,8 @@ A resource first billed during the current period is classified as `newly_billed
 
 The collector reads active idle recommendations for Cloud SQL instances, Compute Engine VMs, disks, IP addresses, custom images and reservations, plus idle GKE cluster diagnoses. Per-recommender failures produce partial coverage instead of discarding successful findings.
 
+Successful recommendation sets are cached for 12 hours and checked before the shared per-recommender quota gate. Only complete sets enter that cache. Quota exhaustion returns partial coverage with the quota window and RFC3339 retry time while billing, asset, and Monitoring reasoning continues. The outer 15-minute cost-response cache is shortened to the retry time so a degraded response is refreshed as soon as the blocked recommender can resume.
+
 ### Unexpected traffic
 
 Traffic candidates require a material cost increase and at least a 1.5× increase in a traffic-like billing usage unit such as requests, network bytes, packets, or operations. Billing evidence starts at medium confidence. Supported Cloud Run resources are promoted to high confidence only when `run.googleapis.com/request_count` shows the same increase across the exact comparison windows.
@@ -191,7 +193,7 @@ Traffic candidates require a material cost increase and at least a 1.5× increas
 - Partition pruning supports ingestion-time and field-partitioned tables.
 - BigQuery aggregates and ranks rows before results reach Aura Tracker.
 - First-seen resource rows and response sections are bounded.
-- Responses are cached in-process for 15 minutes.
+- Complete responses are cached in-process for 15 minutes. A quota-degraded response is cached only until its earlier Recommender retry time.
 - The full reasoning run has a 45-second budget.
 - The default ceiling is 5 GiB **per statement**.
 

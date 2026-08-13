@@ -23,6 +23,7 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules pubsub
 
 ```bash
 gcloud services enable pubsub.googleapis.com
+gcloud services enable monitoring.googleapis.com
 ```
 
 ---
@@ -32,6 +33,7 @@ gcloud services enable pubsub.googleapis.com
 | Role | Tools that need it |
 |------|--------------------|
 | `roles/pubsub.viewer` | All tools |
+| `roles/monitoring.viewer` | Current backlog and oldest-unacked gauges for topic health |
 
 ---
 
@@ -62,7 +64,7 @@ Fetches bounded subscription health metadata for a topic.
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `topic_name` | yes | Topic name (short form or full resource name) |
 
-**Returns:** Per-subscription acknowledgement-deadline information and issues. Inspection stops at 1,000 subscriptions and records an issue when truncated.
+**Returns:** Per-subscription delivery configuration and runtime health: `ack_deadline_seconds`, current `undelivered_messages`, `oldest_unacked_age`, `metrics_observed_at`, and `metrics_available`. Runtime lag comes from the newest bounded samples in a 10-minute Monitoring window; the acknowledgement deadline is not misreported as message age. At least 10,000 undelivered messages or a 5-minute oldest-unacked age is flagged. Missing/failed/truncated metrics are explicit issues. Subscription inspection stops at 1,000 items and records an issue when truncated.
 
 ---
 

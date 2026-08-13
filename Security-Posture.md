@@ -124,6 +124,8 @@ Coverage is independent of posture. At 90% or higher the score is final; between
 
 Failed categories are excluded from the weighted-score denominator and carry their collector status beside the category score. Partial categories contribute in proportion to their completed scope units; one inaccessible cluster or ancestor no longer degrades the category by an arbitrary fixed amount. Truncated scans are marked partial rather than clean.
 
+Active Assist IAM recommendations share the per-recommender quota gate used by Aura and cost reasoning. Quota exhaustion marks recommendation coverage `partial` with its window and RFC3339 retry time; deterministic security rules and every other collector continue. A degraded five-minute report cache expires at the retry deadline when that is sooner.
+
 ---
 
 ## Example Output
@@ -198,13 +200,13 @@ The structured result contains the complete report model and the text fallback c
 
 ## Required APIs and IAM
 
-Recommended setup:
+Recommended setup for the default `security` module:
 
 ```bash
-PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true bash scripts/setup-iam.sh
+PROJECT_ID=my-project MODULES=security bash scripts/setup-iam.sh
 ```
 
-This enables the Cloud Asset, IAM, Secret Manager, Compute, Cloud Functions, Recommender, GKE Hub, and Connect Gateway APIs and grants these read-only project/fleet roles:
+The module-aware setup enables the Cloud Asset, IAM, Secret Manager, Compute, Cloud Functions, Recommender, GKE Hub, and Connect Gateway APIs and grants the read-only project/fleet roles below. Add `SECURITY_AUDIT_ENABLED=true` when the fleet host differs or when organization-level IAM/deny readers must also be reconciled.
 
 - `roles/cloudasset.viewer`
 - `roles/iam.serviceAccountViewer`
@@ -239,7 +241,7 @@ If Recommender is disabled with `RECOMMENDER_ENABLED=false`, deterministic recom
 
 - Organization/folder allow and deny policies are collected, but each ancestor requires explicit read permission. Missing scopes appear as granular coverage units.
 - IAM Conditions are preserved as evidence; request-dependent CEL expressions are not simulated. Deny rules are shown alongside matching allows, without pretending to expand every role into permissions offline.
-- Effective firewall endpoints supply policy ordering. The auditor only treats an allow as fully shadowed when an earlier world-wide deny demonstrably covers its targets, protocols, and ports.
+- Effective firewall endpoints supply policy ordering and preserve source address groups, FQDNs, networks, region codes, threat-intelligence selectors, network context/type, service accounts, tags, and secure-tag state. A rule with a source selector is not assumed world-wide merely because it lacks CIDRs. The auditor only treats an allow as fully shadowed when an earlier world-wide deny demonstrably covers its effective targets, protocols, and ports; ineffective secure tags do not create phantom coverage.
 - GKE `LoadBalancer`, `externalIP`, Ingress, Gateway, and HTTPRoute exposure is assessed. A bare `NodePort` is not labeled internet-facing without independent public node/routing evidence.
 - Direct and cross-project GSA mappings are checked when the auditor can read the target service account and target project IAM policies; otherwise the exact GSA scope is partial.
 - Private clusters require Connect Gateway or network reachability plus the read-only Kubernetes RBAC described above.

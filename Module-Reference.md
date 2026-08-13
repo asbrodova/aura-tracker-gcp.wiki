@@ -8,7 +8,7 @@ Each module maps to a `--modules` flag value you pass at startup. Omit `--module
 
 ## Inventory Safety
 
-List operations are bounded before their results are assembled in memory. APIs with caller pagination return `next_page_token` and `truncated`; general unpaged inventory endpoints stop at 1,000 items and expose `truncated` where applicable. The higher-cost Aura project summary uses a 100-resource cap. All-region Scheduler, Eventarc, Tasks, and Workflows discovery divides the same 1,000-item budget across discovered regions and reports per-region truncation as a coverage error. MCP tool and resource payloads also fail closed above 4 MiB. Narrow large inventories by region, namespace, kind, filter, or a service-specific page token rather than treating a truncated response as complete.
+List operations are bounded before their results are assembled in memory. APIs with caller pagination return `next_page_token` and `truncated`; the BigQuery adapter uses opaque pagination and returns per-item metadata errors without discarding successful rows, while its MCP resources request a bounded 1,000-item snapshot. General unpaged inventory endpoints stop at 1,000 returned items and expose `truncated` where applicable. Filtered Cloud Run/Functions inventories count accepted results separately from a 10,000-item raw scan cap, so excluded Gen 2 Functions do not consume the Cloud Run result budget and vice versa. The higher-cost Aura project summary uses a 100-resource cap. All-region Scheduler, Eventarc, Tasks, and Workflows discovery divides the same 1,000-item budget across discovered regions and reports per-region truncation as a coverage error. Kubernetes Service, Ingress/HTTPRoute, and NetworkPolicy listings follow continuation tokens and expose truncation. MCP tool and resource payloads also fail closed above 4 MiB. Narrow large inventories by region, namespace, kind, filter, or a service-specific page token rather than treating a truncated response as complete.
 
 ---
 
@@ -106,8 +106,8 @@ GCP_PROJECT_ID=my-project RECOMMENDER_BQ_EXPORT_ENABLED=true \
   RECOMMENDER_BQ_EXPORT_DATASET=operations \
   ./aura-tracker-gcp --modules recommender_export
 
-# No tools at all (resources and non-module prompts still available)
+# No tools at all (the four read-only resources remain available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
 
-Excluded modules do not initialize their GCP SDK clients at startup, reducing memory, startup time, and OAuth token scope.
+Excluded modules do not initialize their GCP SDK clients at startup, reducing memory, startup time, and OAuth token scope. Built-in prompts are dependency-gated instead of advertising workflows whose required tools are absent.

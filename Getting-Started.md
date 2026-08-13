@@ -78,8 +78,11 @@ gcloud auth application-default login
 Create a dedicated service account with least-privilege roles (see [[Security and Safety|Security-and-Safety#Least-Privilege-IAM-Guide]]):
 
 ```bash
-# Idempotent setup: create the account or reconcile its core roles
+# Idempotent setup: provision APIs/roles for the default server surface
 PROJECT_ID=my-project bash scripts/setup-iam.sh
+
+# Match a restricted runtime module selection
+PROJECT_ID=my-project MODULES=cloudrun,monitoring bash scripts/setup-iam.sh
 
 # Optional: authorize a developer for keyless local impersonated ADC
 PROJECT_ID=my-project LOCAL_IMPERSONATION_PRINCIPAL=user:developer@example.com \
@@ -101,7 +104,7 @@ gcloud auth application-default login \
   --impersonate-service-account=aura-tracker-mcp@my-project.iam.gserviceaccount.com
 ```
 
-Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account, always enables `iamcredentials.googleapis.com`, and reconciles requested roles on every run. When `LOCAL_IMPERSONATION_PRINCIPAL` is set, it grants `roles/iam.serviceAccountTokenCreator` to that user, group, or service account on the Aura Tracker service account only. `SECURITY_AUDIT_ENABLED=true` adds the read-only project and fleet roles; Kubernetes object inspection also requires the RBAC template documented in [[Security Posture|Security-Posture#Required-APIs-and-IAM]]. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` enable their respective APIs; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: a false or omitted flag does not disable an API or revoke access. For production, attach the service account to Cloud Run or use Workload Identity Federation for GKE instead of creating a key.
+Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account and reconciles the selected modules' APIs and read-only roles on every run. `MODULES` defaults to `all`, matching normal server startup; use `none` for resources only or the same comma-separated list passed to `--modules`. Always-on resource setup includes BigQuery metadata, Cloud Run snapshots, Storage Bucket Viewer plus Object Viewer, and the IAM capability resource. When `LOCAL_IMPERSONATION_PRINCIPAL` is set, the script grants `roles/iam.serviceAccountTokenCreator` to that user, group, or service account on the Aura Tracker service account only. `SECURITY_AUDIT_ENABLED=true` adds distinct fleet/organization setup; Kubernetes object inspection also requires the RBAC template documented in [[Security Posture|Security-Posture#Required-APIs-and-IAM]]. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` force their optional APIs into a restricted module setup; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: false or omitted flags do not disable APIs or revoke access.
 
 For multiple environments, the same ADC identity must have the required roles in every configured project. Run `scripts/setup-iam.sh` once per real project ID; aliases such as `dev` and `prod` are runtime chat selectors, not identifiers accepted by `gcloud`.
 
@@ -243,9 +246,11 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cloudrun,pubsub
 # Load all modules (default — good for exploration)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 
-# Zero tools — MCP Resources and non-module prompts still available
+# Zero tools — the four read-only MCP Resources remain available
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
+
+Prompts follow their dependencies: the BigQuery optimization prompt is absent without `monitoring`, the security prompt is absent without `security`, and the incident prompt is absent without `incident`.
 
 ---
 

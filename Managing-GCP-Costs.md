@@ -19,6 +19,8 @@ Most Aura Tracker GCP tools make **read-only list API calls** that are free or h
 
 **All other modules** (GKE, Cloud Run, Pub/Sub, IAM, Storage, Cloud SQL, Networking, etc.) call list/get APIs that are either free or counted against free tiers you are unlikely to exhaust through conversational use.
 
+Aura and cost reasoning each keep a 12-hour successful-result cache and share one per-recommender quota gate. Each path serves its valid cache hits first, blocks only uncached reads, and reopens automatically at a server-provided retry time, a minute window, or the next Pacific daily reset. Security enrichment and cost reasoning report partial coverage instead of retrying aggressively; recommendation export performs no BigQuery write unless every required recommendation read completes.
+
 ---
 
 ## Control Costs with `--modules`

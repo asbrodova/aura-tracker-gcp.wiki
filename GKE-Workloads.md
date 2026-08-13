@@ -91,7 +91,7 @@ Lists Kubernetes Services across namespaces.
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
 
-**Returns:** Service name, namespace, type (ClusterIP/NodePort/LoadBalancer), selector, ports, external/load-balancer addresses, source ranges, load-balancer class, traffic policy, internal/external indicator, and NEG annotations.
+**Returns:** Service name, namespace, type (ClusterIP/NodePort/LoadBalancer), selector, ports, external/load-balancer addresses, source ranges, load-balancer class, traffic policy, internal/external indicator, NEG annotations, and `truncated`. Kubernetes continuation tokens are followed until completion or the 1,000-item public safety cap.
 
 ---
 
@@ -108,7 +108,7 @@ Lists Ingress resources and Gateway API HTTPRoutes.
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
 
-**Returns:** Ingress or HTTPRoute name, namespace, hosts, TLS/plaintext configuration, routing rules, load-balancer addresses, ingress class, default backend, and parent Gateways.
+**Returns:** Ingress or HTTPRoute name, namespace, hosts, TLS/plaintext configuration, routing rules, load-balancer addresses, ingress class, default backend, parent Gateways, and `truncated`. Native continuation tokens are followed until the public safety cap.
 
 ---
 
@@ -125,7 +125,7 @@ Lists NetworkPolicy resources controlling pod-to-pod traffic.
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
 
-**Returns:** Policy name, namespace, pod selector, ingress rules (from pods/namespaces/IP blocks), egress rules.
+**Returns:** Policy name, namespace, pod selector, ingress rules (from pods/namespaces/IP blocks), egress rules, and `truncated`. Native continuation tokens are followed until the public safety cap.
 
 ---
 

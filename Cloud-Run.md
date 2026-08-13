@@ -68,7 +68,7 @@ Lists a bounded Cloud Run service inventory in one region.
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | GCP region, for example `us-central1` |
 
-**Returns:** Service name, region, URL, last-modified timestamp, labels, and `truncated` when the 1,000-item cap is reached. Use `gcp_cloudrun_get_service_details` for traffic and revision details.
+**Returns:** Service name, region, URL, last-modified timestamp, labels, and `truncated`. Gen 2 Cloud Functions are excluded without consuming the 1,000 accepted-service budget; a separate 10,000-item raw scan cap bounds mixed inventories. Use `gcp_cloudrun_get_service_details` for traffic and revision details.
 
 ---
 

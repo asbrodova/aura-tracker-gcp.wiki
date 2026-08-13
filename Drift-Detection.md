@@ -219,6 +219,8 @@ Before comparison, the engine:
 - compares arbitrary GKE annotation changes through sorted, private one-way fingerprints even when the number of withheld annotations is unchanged;
 - sorts resources, fields, coverage, and warnings for stable output.
 
+The v2 normalizer also applies defense-in-depth output sanitization after comparison. Sensitive path variants and containers—credentials, tokens, authorization, cookies, signatures, DSNs, connection strings, private keys, secret-bearing annotations, and environment literal fingerprints—are replaced with `[REDACTED]`. URL/URI/endpoint fields preserve useful routing structure while removing userinfo and fragments and replacing every query value. Diagnostic warnings and coverage errors are scrubbed for embedded credentials, JWTs, private keys, and credential-bearing URLs.
+
 Normalization prevents expected deployment noise from overwhelming the answer while retaining meaningful scaling, security, networking, runtime, and application-configuration differences.
 
 ---
@@ -246,6 +248,7 @@ The top-level `coverage_status` is `partial` when any requested component has a 
 - Cloud Run literal environment values contribute only to a one-way configuration fingerprint.
 - GKE literal environment-variable values are compared in memory but replaced with `[REDACTED]` in reported differences.
 - Arbitrary GKE annotation values and their fingerprints never serialize; fingerprint differences are replaced with `[REDACTED]`.
+- Sensitive field names and semantic-array identity values are also removed from public JSON-pointer paths, preventing a secret from leaking through a difference path or summary rather than its value.
 - Secret references are represented by names, never secret payloads.
 - Configured project IDs are replaced by aliases in results, errors, coverage messages, and summaries.
 - The regular anonymization middleware still runs after drift comparison when `ANONYMIZE_ENABLED=true`.

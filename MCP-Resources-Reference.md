@@ -18,7 +18,7 @@ These URIs resolve to a bounded snapshot of the resource type.
 
 All BigQuery datasets in the project.
 
-**Returns:** Dataset ID, location, description, default table expiration, labels, creation time.
+**Returns:** Up to 1,000 dataset records with ID, location, description, default table expiration, labels, creation time, truncation state, and per-dataset metadata errors. If truncated, use the Google Cloud console/SDK for continuation; this static MCP resource has no continuation parameter.
 
 **Required API:** `bigquery.googleapis.com`
 **Required role:** `roles/bigquery.metadataViewer`
@@ -43,7 +43,7 @@ All Cloud Storage buckets in the project.
 **Returns:** Bucket name, location, storage class, creation time, labels.
 
 **Required API:** `storage.googleapis.com`
-**Required role:** `roles/storage.objectViewer`
+**Required roles:** `roles/storage.bucketViewer` for bucket enumeration/metadata and `roles/storage.objectViewer` for object listings
 
 ---
 
@@ -51,7 +51,7 @@ All Cloud Storage buckets in the project.
 
 The effective IAM permissions held by the server's identity (the service account or ADC principal).
 
-**Returns:** Per-permission `allowed: true/false` for the set of permissions the server tests.
+**Returns:** Per-permission `allowed: true/false` for the active module set plus the four always-on resources. Disabled/absent optional modules do not inflate the claimed capability set.
 
 **Required API:** `cloudresourcemanager.googleapis.com`
 **Required role:** The caller needs no special role — this tests the caller's own permissions.
@@ -66,7 +66,7 @@ These URIs are resolved at read time by substituting path segments.
 
 ### `gcp://{project}/bigquery/{dataset}/tables`
 
-All tables in a BigQuery dataset with row counts, sizes, and schema summaries.
+Up to 1,000 tables in a BigQuery dataset with row counts, sizes, schema summaries, truncation state, and per-table metadata errors. If truncated, use the Google Cloud console/SDK for continuation; this URI template has no continuation parameter.
 
 **Required:** dataset ID in the path.
 

@@ -22,7 +22,7 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules gke_mesh
 ## Required GCP APIs
 
 ```bash
-gcloud services enable container.googleapis.com monitoring.googleapis.com
+gcloud services enable monitoring.googleapis.com logging.googleapis.com
 ```
 
 ---
@@ -31,8 +31,8 @@ gcloud services enable container.googleapis.com monitoring.googleapis.com
 
 | Role | Tools that need it |
 |------|--------------------|
-| `roles/container.viewer` | Cluster and workload context |
 | `roles/monitoring.viewer` | Istio telemetry metrics |
+| `roles/logging.viewer` | Location-scoped `istio-proxy` log fallback |
 
 ---
 
@@ -50,11 +50,11 @@ Returns service-to-service traffic edges inferred from Istio/ASM telemetry metri
 | `location` | yes | Region or zone of the GKE cluster |
 | `cluster_name` | yes | Cluster name |
 | `namespace` | no | Filter to a specific namespace |
-| `hours` | no | Lookback window in hours (default: 1) |
+| `lookback_hours` | no | Lookback window from 1–168 hours (default: 24); invalid negative/oversized values are rejected rather than clamped |
 
-**Returns:** Directed edges between services (`source → destination`), request rates, error rates, P50/P99 latency. Services with no traffic in the window are omitted.
+**Returns:** Directed edges between services (`source → destination`) and normalized requests per minute. The Istio query uses documented workload/service label keys and filters both cluster name and location. Aligned request-rate samples are averaged before conversion to requests/minute; the log fallback divides observed request count by the actual lookback duration. Services with no traffic are omitted.
 
-**Note:** Requires Istio or ASM to be installed and emitting telemetry to Cloud Monitoring. If mesh telemetry is not available, the tool returns an empty edge set.
+**Note:** Requires Istio or ASM telemetry in Cloud Monitoring. If metrics are absent, Aura Tracker attempts location-scoped `istio-proxy` log inference and reports warnings/backend choice; an empty edge set does not silently imply that no dependencies exist.
 
 ---
 

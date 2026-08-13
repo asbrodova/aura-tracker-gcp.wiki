@@ -1,6 +1,6 @@
 # Built-in Prompts & Workflows
 
-Aura Tracker GCP ships three **MCP Prompt Templates** — structured workflows that guide the LLM through common operational tasks. Unlike tools, prompts define how to invoke and present a capability; a prompt may orchestrate several data sources or call one deterministic analysis tool.
+Aura Tracker GCP can expose three **MCP Prompt Templates**—structured workflows that guide the LLM through common operational tasks. Unlike tools, prompts define how to invoke and present a capability; a prompt may orchestrate several data sources or call one deterministic analysis tool. Registration follows module dependencies: `audit-security-posture` requires `security`, `optimize-bigquery-costs` requires `monitoring`, and `incident-response-helper` requires `incident`. With `--modules=none`, none of these workflows is advertised.
 
 Invoke a prompt by name in your LLM host:
 

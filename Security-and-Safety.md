@@ -8,12 +8,12 @@ Aura Tracker GCP uses a server-enforced preview/confirmation protocol. With the 
 
 SSE has two independent identities:
 
-- **Caller identity:** a Google ID token sent as an `Authorization: Bearer` header and validated against `MCP_AUTH_AUDIENCE`.
+- **Caller identity:** a Google Accounts-issued ID token sent as an `Authorization: Bearer` header and validated for signature, canonical issuer, expiry, audience, and subject.
 - **GCP identity:** Application Default Credentials or a service account used by the server for Google Cloud API calls.
 
-`MCP_AUTH_MODE=required` is the default. An optional `MCP_AUTH_ALLOWED_EMAILS` allowlist requires a verified email claim and rejects callers outside the list. The validated subject/email is propagated into mutation audit records and used to bind confirmation plans to the caller and MCP session.
+`MCP_AUTH_MODE=required` is the default. An optional `MCP_AUTH_ALLOWED_EMAILS` allowlist requires a verified email claim and rejects callers outside the list. Session capabilities are signed and bound to the immutable issuer/subject plus audience. Authorization and mutation-plan ownership use issuer/subject rather than mutable email; email remains a human-readable audit label.
 
-Authentication can be disabled only for a loopback `MCP_BASE_URL`; in that mode the listener binds to `127.0.0.1`. Any non-loopback base URL must use HTTPS. Tokens in query parameters are never accepted. See [[Configure Your Environment|Configure-Your-Environment#enabling-authenticated-sse-mode]].
+Authentication can be disabled only for a loopback `MCP_BASE_URL`; in that mode the listener binds to `127.0.0.1`. Any non-loopback base URL must use HTTPS. Tokens in query parameters are never accepted. SSE sessions and streams are process-local: use one instance unless routing is session-affine for the full stream. Bearer-authenticated SSE targets clients that can set `Authorization`; native cross-origin `EventSource` is not supported. See [[Configure Your Environment|Configure-Your-Environment#enabling-authenticated-sse-mode]].
 
 ---
 
@@ -63,7 +63,8 @@ Step 2 — Execute (valid confirmation call required)
 - Each `plan_id` is **single-use after successful execution** and is leased during execution, preventing concurrent replay. A failed GCP call releases the lease so the same approved operation can be retried before expiry.
 - Execution uses the parameters stored during preview, not replacement values supplied at confirmation time.
 - GKE node count and Cloud Run etag are checked again before execution. If relevant state changed after preview, confirmation is rejected and a new preview is required.
-- Under authenticated SSE, plans are scoped to the validated caller and MCP session. A different caller or session cannot confirm the plan.
+- Under authenticated SSE, plans are scoped to the validated issuer/subject and MCP session. A refreshed token for that identity can confirm even if its email changed; a different identity or session cannot.
+- Plans also carry their mutation kind, so a valid plan ID from one operation cannot be consumed by another operation.
 - Both dry-run and confirmation are logged. Logs include actor, correlation ID, project, target, and before/after details.
 - `SAFETY_ENABLED=false` is limited to local stdio development. The server refuses it with SSE.
 - Requiring a distinct human is a client/deployment control. Use a client approval UI, separate approver identity, or external policy gate when that requirement is mandatory.
@@ -84,7 +85,7 @@ For a single environment without an alias, the project ID can be returned. Set `
 
 ## PII Scrubbing (Anonymization Engine)
 
-The anonymization engine is applied to successful tool results, structured content, errors, MCP resources, and prompts before output leaves the server. It is **off by default**.
+The anonymization engine is applied to successful tool results, structured content, errors, MCP resources, and prompts before output leaves the server. It traverses result metadata, annotations, resource links and URIs, prompt descriptions/metadata, embedded text resources, structured values, and JSON object keys. It is **off by default**.
 
 ### Enable
 
@@ -112,7 +113,9 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 
 Custom patterns can be appended via the `patterns:` list in your YAML config.
 
-When DLP mode is enabled, the configured environment project—not caller-supplied cross-project input—is used for inspection. Oversized DLP content, DLP failures, and structured serialization failures are fail-closed: Aura Tracker returns an error rather than leaking the uninspected original. In `both` mode, local and DLP audit findings are merged.
+When DLP mode is enabled, the configured environment project—not caller-supplied cross-project input—is used for inspection. Oversized DLP content, DLP failures, structured serialization failures, unsupported MCP content, and post-scrub JSON-key collisions are fail-closed: Aura Tracker returns an error rather than leaking or ambiguously rewriting the original. Opaque image, audio, and blob content is withheld while anonymization is enabled. In `both` mode, local and DLP audit findings are merged.
+
+Protocol requests are validated before dispatch. Errors for unknown tools, prompts, resources, and methods are generic and do not echo arbitrary caller-controlled identifiers, closing a pre-handler channel that normal output scrubbing cannot intercept.
 
 ### Stable Token Replacement
 
@@ -134,7 +137,7 @@ patterns:
 
 ## Rate Limiting & Timeouts
 
-Every GCP API call is throttled at the server boundary, not the tool level. The LLM cannot generate more API traffic than these limits allow.
+Every underlying GCP HTTP/gRPC request is throttled at the shared transport boundary, including SDK pagination, retries, polling, nested collector reads, metadata-server lookups, Kubernetes API calls, and DLP inspection. The LLM cannot bypass the token bucket by selecting a tool that performs several pages internally.
 
 | Limit | Value |
 |-------|-------|
@@ -161,6 +164,7 @@ roles/logging.viewer              # Cloud Logging
 roles/monitoring.viewer           # Cloud Monitoring, Cloud Trace
 roles/iam.securityReviewer        # IAM bindings, policy reads
 roles/storage.objectViewer        # Cloud Storage buckets and objects
+roles/storage.bucketViewer        # Cloud Storage bucket enumeration/metadata
 roles/cloudsql.viewer             # Cloud SQL instances
 roles/secretmanager.viewer        # Secret Manager metadata only
 roles/cloudtasks.viewer           # Cloud Tasks queues
@@ -178,6 +182,7 @@ Use the idempotent team-admin setup to create or reconcile the service account. 
 
 ```bash
 PROJECT_ID=my-project bash scripts/setup-iam.sh
+PROJECT_ID=my-project MODULES=cloudrun,monitoring bash scripts/setup-iam.sh
 PROJECT_ID=my-project LOCAL_IMPERSONATION_PRINCIPAL=user:developer@example.com bash scripts/setup-iam.sh
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
@@ -186,7 +191,7 @@ PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_b
 PROJECT_ID=my-project MUTATION_ROLES=true bash scripts/setup-iam.sh
 ```
 
-The script always enables the IAM Service Account Credentials API. `LOCAL_IMPERSONATION_PRINCIPAL` grants Token Creator on the Aura Tracker service account only, enabling keyless impersonated ADC. The Recommender and Service Health flags enable their respective APIs and grant their viewer roles. Security audit setup enables the read-only project/fleet APIs and roles; complete ancestor IAM/deny coverage additionally requires `SECURITY_AUDIT_ORGANIZATION_ID`, while Kubernetes evidence requires the read-only RBAC template. Cost reasoning enables BigQuery and Cloud Asset Inventory and reconciles its read-only cross-project roles. The mutation flag grants only the opt-in mutation roles. These are additive setup switches; false or omitted flags do not disable APIs or revoke previously granted roles.
+The script derives APIs and read-only project roles from `MODULES` (`all` by default, matching server startup; `none` for resources only). It always includes the resource permissions and IAM Service Account Credentials API. `LOCAL_IMPERSONATION_PRINCIPAL` grants Token Creator on the Aura Tracker service account only, enabling keyless impersonated ADC. Recommender and Service Health flags force those capabilities into a restricted selection. Security audit setup adds distinct fleet/organization reconciliation; complete ancestor IAM/deny coverage additionally requires `SECURITY_AUDIT_ORGANIZATION_ID`, while Kubernetes evidence requires the read-only RBAC template. Cost reasoning reconciles its cross-project roles. The mutation flag grants only opt-in mutation roles. These switches are additive; false or omitted values do not disable APIs or revoke existing access.
 
 ### Additionally for Security Posture
 
@@ -229,7 +234,7 @@ Before relying on the server, run:
 "Test my IAM permissions for project my-project"
 ```
 
-This calls `gcp_iam_test_permissions`, which returns a per-permission `allowed: true/false` result for every relevant GCP API the server needs.
+This calls `gcp_iam_test_permissions`, which returns a per-permission `allowed: true/false` result. The always-on `gcp://{project}/iam/my-permissions` resource derives its tested set from the active modules plus the always-on resources, rather than claiming permissions for disabled tools.
 
 **Best practice:** Create a dedicated service account with only the roles listed above. Never run this server with `roles/owner` or `roles/editor`.
 

@@ -14,7 +14,7 @@
 | `ANONYMIZE_ENABLED` | no | `false` | Set `true` to enable PII scrubbing on all tool outputs |
 | `ANONYMIZE_CONFIG_PATH` | no | — | Path to YAML anonymization config file |
 | `ANONYMIZE_PROJECT_ID` | no | `false` | Mask an unaliased project as `[GCP_PROJECT_ID]`. Projects with aliases are always returned by alias. |
-| `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; set `false` to disable runtime calls (requires the API and `roles/recommender.viewer` when enabled) |
+| `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; successful reads are cached for 12 hours and quota-blocked reads resume automatically after their reported reset time |
 | `RECOMMENDER_BQ_EXPORT_ENABLED` | no | `false` | Register the optional `gcp_export_recommendations_to_bq` mutation tool |
 | `RECOMMENDER_BQ_EXPORT_DATASET` | no | — | Default destination dataset for recommendation exports; overrides `recommender_export.dataset` in YAML |
 | `COST_REASONING_ENABLED` | no | `false` | Register the read-only `gcp_cost_explain` tool; requires a detailed billing export |
@@ -28,7 +28,7 @@
 | `SAFETY_ENABLED` | no | `true` | Set `false` to disable confirmation for local stdio development. The server rejects this setting with SSE. |
 | `MCP_TRANSPORT` | no | `stdio` | `stdio` or `sse`; any other value stops startup |
 | `PORT` | no | `8080` | SSE port, from 1 to 65535 (Cloud Run sets this automatically) |
-| `MCP_BASE_URL` | SSE | local loopback URL | Absolute endpoint URL used in SSE endpoint references. Non-loopback URLs must use HTTPS. |
+| `MCP_BASE_URL` | SSE | local loopback URL | Absolute public SSE URL, optionally including a route prefix such as `https://host.example/mcp`. Non-loopback URLs must use HTTPS. |
 | `MCP_AUTH_MODE` | no | `required` | SSE caller authentication: `required`, or `disabled` for loopback-only development |
 | `MCP_AUTH_AUDIENCE` | no | normalized `MCP_BASE_URL` | Expected Google ID-token audience |
 | `MCP_AUTH_ALLOWED_EMAILS` | no | — | Optional comma-separated allowlist. When set, the token must contain a verified email in this list. |
@@ -127,20 +127,21 @@ GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=clo
 GCP_PROJECT_ID=my-project RECOMMENDER_BQ_EXPORT_ENABLED=true RECOMMENDER_BQ_EXPORT_DATASET=operations \
   ./aura-tracker-gcp --modules recommender_export
 
-# Zero tools (MCP Resources and non-module prompts still available)
+# Zero tools (the four read-only MCP Resources remain available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
 
-Modules excluded at startup also skip their GCP SDK client initialization, reducing memory usage and narrowing the OAuth token scope.
+Modules excluded at startup also skip their GCP SDK client initialization, reducing memory usage and narrowing the OAuth token scope. Prompts are registered only when their required modules are present: `optimize-bigquery-costs` requires `monitoring`, `audit-security-posture` requires `security`, and `incident-response-helper` requires `incident`.
 
 Full module list: [[Module Reference]]
 
 ## Admin Setup Variables
 
-The following variables configure `scripts/setup-iam.sh`; they are not all server runtime settings. The script is idempotent and works for new or existing `aura-tracker-mcp` service accounts.
+The following variables configure `scripts/setup-iam.sh`; they are not all server runtime settings. The script is idempotent and works for new or existing `aura-tracker-mcp` service accounts. `MODULES` accepts the same comma-separated names as `--modules`; its default `all` provisions the default server surface, while `none` provisions only the always-on resources.
 
 | Variable | Default | Setup effect when `true` |
 |---|---|---|
+| `MODULES` | `all` | Select the tool-module APIs and read-only roles to reconcile; use `none` or a comma-separated module list |
 | `MUTATION_ROLES` | `false` | Reconcile the opt-in mutation roles |
 | `RECOMMENDER_ENABLED` | `false` in the setup script | Enable `recommender.googleapis.com` and reconcile `roles/recommender.viewer` |
 | `SECURITY_AUDIT_ENABLED` | `false` | Enable the project-audit APIs and reconcile the read-only security collector roles |
@@ -150,7 +151,7 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 | `COST_REASONING_ENABLED` | `false` | Enable BigQuery/Cloud Asset APIs and reconcile cross-project cost-analysis roles |
 | `LOCAL_IMPERSONATION_PRINCIPAL` | empty | Enable the IAM Service Account Credentials API and grant this `user:`, `group:`, or `serviceAccount:` principal Token Creator on the Aura Tracker service account for keyless local ADC |
 
-The setup script always enables `iamcredentials.googleapis.com`; it grants Token Creator only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
+The setup script always includes the APIs and roles used by the four resources, including `roles/storage.bucketViewer` for bucket enumeration and `roles/storage.objectViewer` for object listing. It enables `iamcredentials.googleapis.com`; Token Creator is granted only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
 
 Run `scripts/setup-iam.sh` for every actual project configured under `environments`; aliases are server-side selectors and are not valid GCP IAM targets.
 
@@ -200,6 +201,8 @@ Security suppression resources support `*` and `?` wildcards. `rule_id`, `resour
 
 Environment variables override the corresponding YAML cost values. See [[Cost Reasoning|Cost-Reasoning]] and [[Security Posture|Security-Posture]] for details.
 
+The user config file is optional. A container or headless runtime without a discoverable/readable home directory starts from flags and environment variables instead of failing solely because `~/.aura-tracker.yaml` cannot be found. A malformed config file that can be read still stops startup.
+
 ---
 
 ## Enabling Authenticated SSE Mode
@@ -217,7 +220,9 @@ GCP_PROJECT_ID=my-project \
 ./aura-tracker-gcp
 ```
 
-Clients must send the ID token as `Authorization: Bearer <token>` on both SSE and message requests. Query-string access tokens are not accepted. The audience defaults to `MCP_BASE_URL`; set `MCP_AUTH_AUDIENCE` when the identity provider issues tokens for a different explicit audience.
+Clients must send a Google Accounts-issued ID token as `Authorization: Bearer <token>` on both SSE and message requests. Signature, canonical issuer, expiry, audience, and subject are validated. Query-string access tokens are not accepted. The audience defaults to the normalized `MCP_BASE_URL`; set `MCP_AUTH_AUDIENCE` when the identity provider issues tokens for a different explicit audience.
+
+Each advertised session ID is cryptographically bound to the token's immutable issuer and subject plus its audience. A refreshed token for the same identity can continue the session even if its email changes; a different caller cannot post messages into it. The SSE stream and session table remain process-local.
 
 For local development only, authentication can be disabled:
 
@@ -242,6 +247,7 @@ gcloud run deploy aura-tracker-gcp \
   --image gcr.io/MY_PROJECT/aura-tracker-gcp \
   --set-env-vars GCP_PROJECT_ID=MY_PROJECT,MCP_TRANSPORT=sse,MCP_AUTH_MODE=required \
   --set-env-vars MCP_BASE_URL=https://$(gcloud run services describe aura-tracker-gcp --format 'value(status.url)') \
+  --max-instances=1 \
   --region us-central1
 ```
 
@@ -261,10 +267,13 @@ MCP_AUTH_ALLOWED_EMAILS: operator@example.com
 gcloud run deploy aura-tracker-gcp \
   --image gcr.io/MY_PROJECT/aura-tracker-gcp \
   --env-vars-file cloud-run-env.yaml \
+  --max-instances=1 \
   --region us-central1
 ```
 
-In SSE mode, the MCP endpoint is `GET $MCP_BASE_URL/sse` and messages are sent to `POST $MCP_BASE_URL/message`.
+In SSE mode, the MCP endpoint is `GET $MCP_BASE_URL/sse` and messages are sent to `POST $MCP_BASE_URL/message`. A path prefix in `MCP_BASE_URL` is preserved, so `https://host.example/mcp` mounts `/mcp/sse` and `/mcp/message`. Duplicate, dot, parent, escaped, backslash, query, fragment, and credential-bearing paths are rejected at startup.
+
+Keep Cloud Run at one instance unless the deployment guarantees that the initial stream and every message remain on the same instance. Sharing only the session-signing key would not move the live in-memory SSE stream. Bearer-authenticated SSE is intended for non-browser or same-origin clients that can set `Authorization`; native cross-origin `EventSource` clients are not supported by the current CORS/auth boundary.
 
 The HTTP server limits request bodies to 2 MiB and headers to 64 KiB, applies bounded read/idle timeouts, and drains active connections for up to 10 seconds on `SIGINT` or `SIGTERM`.
 
@@ -272,7 +281,7 @@ The HTTP server limits request bodies to 2 MiB and headers to 64 KiB, applies bo
 
 ## Anonymization Engine
 
-The anonymization engine scrubs PII and credentials from successful results, structured content, tool errors, resources, and prompts before they leave the MCP server. Off by default.
+The anonymization engine scrubs PII and credentials from successful results, structured content, tool errors, resources, and prompts before they leave the MCP server. Scrubbing traverses result metadata, annotations, resource links and URIs, prompt descriptions, embedded text resources, structured values, and JSON object keys. Off by default.
 
 Project aliases are a separate, always-on privacy boundary: whenever an environment has an alias, its configured project ID is replaced even when `ANONYMIZE_ENABLED=false`. Use `ANONYMIZE_PROJECT_ID=true` only when a single project has no alias and should still be hidden.
 
@@ -314,3 +323,5 @@ GCP_PROJECT_ID=my-project \
 See [[Security and Safety#PII Scrubbing]] for built-in patterns and audit mode details.
 
 DLP and structured-output failures are fail-closed: if enabled content cannot be inspected or safely re-serialized, the server returns an error instead of emitting the original value.
+
+Opaque image, audio, and blob payloads are withheld while anonymization is enabled because a text scrubber cannot prove them safe. Unsupported or future MCP content variants also fail closed. If masking two JSON keys would collapse them into the same key, the response is rejected rather than silently losing data. Pre-dispatch protocol errors use generic non-reflective messages, so unknown caller-supplied tool, prompt, resource, or method identifiers are not echoed back.

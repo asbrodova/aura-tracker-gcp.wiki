@@ -25,13 +25,13 @@ To configure the API and viewer role for a new or existing service account:
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 ```
 
-The setup flag enables `recommender.googleapis.com` and grants `roles/recommender.viewer`; the runtime flag controls whether Aura Tracker calls it.
+The default `MODULES=all` setup includes Aura and therefore enables `recommender.googleapis.com` and grants `roles/recommender.viewer`; `RECOMMENDER_ENABLED=true` forces that capability into a restricted setup. The runtime flag controls whether Aura Tracker calls it. Successful results are cached for 12 hours. When quota is exhausted, valid cache hits remain available and uncached calls stop until their per-recommender retry deadline instead of retrying in a loop.
 
 Cost reasoning is the other chargeable path, and it is **disabled by default**. It runs only after you explicitly set `COST_REASONING_ENABLED=true` and configure a detailed billing export. Every BigQuery statement is dry-run first and rejected above `COST_QUERY_MAX_BYTES`; execution uses the same bytes-billed ceiling. See [[Cost Reasoning|Cost-Reasoning#Query-and-Cost-Safeguards]].
 
 ### Rate Limiting as a Cost Ceiling
 
-Every GCP API call is throttled at the server boundary — the LLM cannot generate traffic spikes that exhaust your quota.
+Every underlying GCP HTTP/gRPC request is throttled at the shared transport boundary—including internal pages, retries, polls, and Kubernetes requests—so one high-fan-out tool cannot bypass the ceiling.
 
 | Limit | Value |
 |-------|-------|
@@ -102,7 +102,7 @@ Step 2 — Execute (valid confirmation call required)
 - Each `plan_id` is leased while executing and **single-use after success**, so concurrent or completed replay is rejected. A failed API call releases it for a bounded retry before expiry.
 - Execution uses the exact request stored by the preview. Confirmation-time replacement parameters are ignored.
 - If GKE node count or Cloud Run etag changed after preview, execution stops and requires a fresh plan.
-- Authenticated SSE binds plans to the validated actor and MCP session.
+- Authenticated SSE binds plans to the immutable token issuer/subject and MCP session. Plan kind is also checked, so one mutation cannot consume another mutation's plan ID.
 - Dry-run and confirmation logs include actor, correlation ID, project, resource, and before/after state.
 - If current state already matches desired state, the tool returns `no_change_needed: true` without executing anything.
 
@@ -142,7 +142,7 @@ See [[Security and Safety|Security-and-Safety#Least-Privilege-IAM-Guide]] for th
 Test my IAM permissions for project my-project
 ```
 
-This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: true/false` result for every GCP API the server needs.
+This calls `gcp_iam_test_permissions`. The `gcp://{project}/iam/my-permissions` resource tests the active module/resource capability set rather than permissions for disabled tools.
 
 ---
 

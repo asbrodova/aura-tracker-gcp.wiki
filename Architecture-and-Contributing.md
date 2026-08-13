@@ -18,6 +18,7 @@ cmd/aura-tracker-gcp/main.go
 │  - registry.go                            │
 │  - tools/*.go                             │
 │  - prompts/                               │
+│  - protocol_guard.go                      │
 └───────────────┬───────────────────────────┘
                 │  imports narrow interfaces ↓
         ports/GCPService  (interface boundary)
@@ -54,7 +55,9 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 
 - The environment wrapper validates project IDs and project-bearing resource names before adapter calls. A configured environment cannot be used to escape into another project.
 - SSE authentication lives at the transport boundary. The safety layer consumes only request metadata and remains transport-independent.
+- Authenticated SSE session IDs are bound to canonical token issuer/subject and audience. Live streams remain process-local, so horizontal deployments require one instance or session-affine routing.
 - Mutation previews are stored in memory with TTL, capacity, owner/session scope, and an execution lease. Adapter methods independently enforce state-version guards.
+- Local, DLP, chained, and project-ID privacy paths fail closed on opaque or unsupported MCP content; pre-dispatch errors never reflect arbitrary identifiers.
 - Graph collection caches immutable supersets; request-specific filtering/truncation occurs afterward and rebuilds edge/group references.
 - Drift comparison resolves both configured environments independently, normalizes environment-local references, and never treats a partial collector as proof that a resource is absent.
 - Adapter construction cleans up partially initialized clients, and `Close` is safe to call more than once. `main` returns errors through `run()` so deferred cleanup executes before process exit.
@@ -72,7 +75,7 @@ Follow these six steps (from `CLAUDE.md`):
 **3.** Implement the method on `gcpAdapter` in `internal/gcp/<domain>.go`
    - Call `a.rateWait(ctx, "domain.Method")` first
    - Call `a.withTimeout(ctx)` and `defer cancel()`
-   - Exhaust paginated APIs rather than returning only their first page
+   - Exhaust paginated APIs or expose an opaque `next_page_token`; never silently return only the first page
    - Bound any regional or per-resource fan-out and return partial collection errors explicitly
    - Wrap errors with `wrapGCPError("domain.Method", err)`
 
@@ -88,6 +91,8 @@ Follow these six steps (from `CLAUDE.md`):
 **6.** If adding a new domain, also add it to:
    - `internal/gcp/modules.go` (`moduleClientDeps`)
    - `internal/mcp/registry.go` (`AllModules`)
+   - `internal/mcp/permissions.go` (`modulePermissions`)
+   - `scripts/setup-iam.sh` (matching API/role capability mapping)
 
 Application-layer reasoning engines such as `internal/diagnostics`, `internal/costreasoning`, and `internal/drift` must depend on narrow interfaces satisfied by `ports.GCPService`; they must not import `internal/gcp`.
 
@@ -97,9 +102,10 @@ For a new mutation, add the method to `SafetyDecorator`, store the exact preview
 
 | GCP error | Adapter output | Handler output | LLM sees |
 |-----------|---------------|----------------|----------|
-| `codes.PermissionDenied` | `*PermissionDeniedError` | `mcp.NewToolResultError(...)` | `IsError: true` + structured JSON |
-| `codes.NotFound` | `*NotFoundError` | `mcp.NewToolResultError(...)` | `IsError: true` + message |
-| Any other error | wrapped `error` | `return nil, err` | JSON-RPC -32603 |
+| REST 401/403 or gRPC `PermissionDenied`/`Unauthenticated` | `*PermissionDeniedError` with extracted IAM permissions where available | structured error result | `IsError: true` + missing permissions |
+| REST/gRPC not found | `*NotFoundError` | structured error result | `IsError: true` + message |
+| REST 408/429/5xx or transient gRPC status | `*RetriableError` (Recommender quota has a more specific typed error) | structured retriable result | retry guidance, including `retry_at` for Recommender quota |
+| Other error | wrapped `error` | `return nil, err` | generic JSON-RPC internal error |
 
 ---
 

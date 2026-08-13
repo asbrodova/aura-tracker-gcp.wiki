@@ -7,7 +7,7 @@
 
 ## Overview
 
-The Observability Coverage module scores each compute node (Cloud Run service, GKE workload, Cloud Function) on how completely it is covered by observability signals: metrics, traces, logs, and alert policies. Use it to find blind spots and prioritize instrumentation investment.
+The Observability Coverage module scores each discovered Cloud Run service on how completely it is covered by observability signals: metrics, traces, logs, and alert policies. Use it to find blind spots and prioritize instrumentation investment.
 
 ---
 
@@ -48,7 +48,6 @@ Computes an observability coverage score (0.0–1.0) for each compute node in th
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `resource_kind` | no | Filter to `cloud_run`, `gke_workload`, or `cloud_function`; omit for all |
 
 **Coverage score formula:**
 
@@ -60,7 +59,7 @@ Computes an observability coverage score (0.0–1.0) for each compute node in th
 | Alert policy present | 0.10 |
 | OpenTelemetry sidecar (bonus) | +0.10 |
 
-**Returns:** Per-node coverage score and which signals are present/missing. Project-wide gap list (nodes scoring below 0.5) with estimated monthly cost impact of enabling the missing signals.
+**Returns:** Per-service coverage score and which signals are present, absent, or unavailable. `unavailable_signals` distinguishes API denial/failure/truncation from a proven lack of telemetry, and top-level `warnings` explains incomplete Cloud Run, trace, metric, log, or alert-policy collection. Recommendations are generated only for proven gaps; an unavailable signal is never advertised as missing instrumentation.
 
 ---
 

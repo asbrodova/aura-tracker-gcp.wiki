@@ -48,16 +48,16 @@ Fetches time-series metric data for a resource.
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `metric_type` | yes | Full metric type, e.g. `run.googleapis.com/request_count` |
-| `lookback_minutes` | no | Relative window from 1–1440 minutes (default: 60); do not combine with explicit timestamps |
-| `start_time` | no | Explicit RFC3339 interval start; requires `end_time` |
-| `end_time` | no | Explicit RFC3339 interval end; requires `start_time` |
-| `alignment_period_seconds` | no | Aggregation bucket size in seconds (default: 60) |
-| `resource_labels` | no | Exact monitored-resource label map |
-| `metric_labels` | no | Exact metric-label map, e.g. `response_code_class: 5xx` |
+| `lookback_minutes` | no | Relative window from 1–1440 minutes (default: 60); ignored when a complete explicit interval is supplied |
+| `start_time` | no | Explicit RFC3339 interval start; requires `end_time`; the interval cannot exceed 1,440 minutes |
+| `end_time` | no | Explicit RFC3339 interval end; requires `start_time` and must be later |
+| `alignment_period_seconds` | no | Aggregation bucket size from 10–86,400 seconds (default: 60) |
+| `resource_labels` | no | Exact monitored-resource label map, at most 20 entries |
+| `metric_labels` | no | Exact metric-label map, at most 20 entries, e.g. `response_code_class: 5xx` |
 | `per_series_aligner` | no | Explicit aligner; default `ALIGN_NONE` preserves raw values |
 | `cross_series_reducer` | no | Optional reducer; requires a non-`NONE` aligner |
-| `group_by_fields` | no | Labels retained during reduction |
-| `max_time_series` | no | Maximum labeled series returned (default: 100) |
+| `group_by_fields` | no | Labels retained during reduction, at most 20 entries |
+| `max_time_series` | no | Maximum labeled series returned, 1–1,000 (default: 100) |
 
 **Returns:** Every labeled time series with resource/metric labels, type, unit, scalar points or distribution summaries, plus a backward-compatible `points` view of the first series.
 
@@ -159,8 +159,10 @@ Infers service-to-service dependency edges from Cloud Trace span parent/child re
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `lookback_hours` | no | Lookback from 1–720 hours (default: 168 = 7 days) |
+| `page_size` | no | Traces requested per API page, 1–1,000 |
+| `page_token` | no | Opaque continuation token from a previous response |
 
-**Returns:** Directed edges `(caller_service → callee_service)` with call counts. The collector scans up to 2,000 traces.
+**Returns:** Directed edges `(caller_service → callee_service)` with call counts, `next_page_token`, and `truncated`. Complete trace views are requested so parent/child spans are present; the collector follows at most ten pages in one call. Continue with the returned token rather than treating `truncated: true` as complete. Service inventory uses the root-span view and derives service identity from documented span names/labels.
 
 ---
 

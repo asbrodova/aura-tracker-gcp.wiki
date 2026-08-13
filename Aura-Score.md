@@ -56,7 +56,7 @@ gcloud services enable monitoring.googleapis.com container.googleapis.com \
   run.googleapis.com sqladmin.googleapis.com bigquery.googleapis.com
 ```
 
-For Recommender, `scripts/setup-iam.sh` enables this automatically when its setup flag is true. The manual equivalent is:
+The default setup module set includes Aura, so `scripts/setup-iam.sh` enables Recommender and grants its viewer role. `RECOMMENDER_ENABLED=true` can force the same setup when `MODULES` is restricted. The manual equivalent is:
 ```bash
 gcloud services enable recommender.googleapis.com
 ```
@@ -97,7 +97,9 @@ Cloud Run error rate and BigQuery job failure rate are ratios. When the total re
 
 ### Caching
 
-Scores are cached in-process for **5 minutes** per resource. Repeated calls within the cache window are free (no Cloud Monitoring reads).
+Scores are cached in-process for **5 minutes** per resource. Successful Recommender results have a separate **12-hour** cache. A valid Recommender cache hit is served before quota state is checked, so previously collected efficiency evidence remains available while uncached calls are blocked.
+
+Quota state is process-local and scoped per recommender ID. A REST/gRPC quota response opens a gate until the server-provided retry time when available; otherwise minute/rate limits wait one minute, daily limits resume at the next midnight in `America/Los_Angeles`, and unknown windows use a bounded backoff. The response includes `recommender_retry_at` and a human-readable note while the score continues from remaining telemetry. The five-minute score cache is shortened/bypassed at that deadline so a stale degraded result does not hide recovery.
 
 ---
 
@@ -116,7 +118,7 @@ Computes the Aura Score for a single resource.
 | `region` | yes | Resource region |
 | `resource_name` | yes | Resource name |
 
-**Returns:** Score (0–100), band (green/yellow/red), health score, efficiency score, per-signal availability, coverage status/counts, warnings, actionable reasons (e.g. "CPU at 2% — consider min-instances=0"), and Recommender recommendations (if enabled). When coverage is unavailable, treat the score fields as placeholders and use the `⚪ N/A` display and coverage fields.
+**Returns:** Score (0–100), band (green/yellow/red), health score, efficiency score, per-signal availability, coverage status/counts, warnings, actionable reasons (e.g. "CPU at 2% — consider min-instances=0"), and Recommender recommendations (if enabled). Quota-degraded reports include `recommender_note` and RFC3339 `recommender_retry_at`. When coverage is unavailable, treat the score fields as placeholders and use the `⚪ N/A` display and coverage fields.
 
 ---
 
@@ -131,7 +133,7 @@ Scores all Cloud Run services, Cloud SQL instances, BigQuery datasets, and GKE c
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | no | Limit Cloud Run and GKE discovery to one region or zone |
 
-**Returns:** Scored resources sorted worst-first, followed by unavailable resources. Unavailable rows render as `⚪ N/A` and are counted separately instead of inflating the critical count. `truncated` and `warnings` are returned when the bounded project inventory cannot cover every resource.
+**Returns:** Scored resources sorted worst-first, followed by unavailable resources. Unavailable rows render as `⚪ N/A` and are counted separately instead of inflating the critical count. `truncated` and `warnings` are returned when the bounded project inventory cannot cover every resource. When different recommenders have different quota windows, the project-level warning reports the latest known deadline—the time by which full currently known Recommender coverage should return.
 
 Project summaries are intentionally capped at 100 resources and use the longer bounded graph-operation timeout, because every resource fans out into several metric reads. Narrow large projects with `region` and review `truncated`/`warnings` before treating the result as complete.
 

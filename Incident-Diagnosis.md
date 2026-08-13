@@ -149,7 +149,7 @@ Evidence adds explicit weights and contradicting evidence subtracts explicit pen
 Topology discovery supplies the bounded dependency list. The engine checks:
 
 - Cloud SQL instance state;
-- Pub/Sub topic existence plus a bounded subscription check (10,000 undelivered messages or 300-second oldest-unacked age marks it unhealthy);
+- Pub/Sub topic existence plus a bounded subscription check. The newest gauge sample inside the incident window is used—rather than the historical maximum—so a recovered backlog spike is not reported as an active failure. At least 10,000 undelivered messages or 300-second oldest-unacked age marks it unhealthy;
 - Serverless VPC Access connector state;
 - downstream Cloud Run 5xx rate;
 - topology-only evidence for dependencies without a safe health endpoint.

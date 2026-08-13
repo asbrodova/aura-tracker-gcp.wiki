@@ -49,7 +49,7 @@ Lists a bounded Cloud Functions inventory in the project.
 | `region` | no | Filter by region; `-` or omit for all regions |
 | `generation` | no | `1`, `2`, or `both` (default: `both`) |
 
-**Returns:** Function name, region, generation, runtime/state metadata available from the backing API, URL, labels, and `truncated`. Combined Gen 1/Gen 2 discovery stops at 1,000 upstream items.
+**Returns:** Function name, region, generation, runtime/state metadata available from the backing API, URL, labels, and `truncated`. Combined Gen 1/Gen 2 discovery returns up to 1,000 accepted functions. Gen 2 filtering has an independent 10,000-service raw scan cap, so ordinary Cloud Run services do not consume the function result budget.
 
 ---
 
@@ -64,8 +64,11 @@ Gets full configuration for a single Cloud Function.
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region |
 | `function_name` | yes | Function name |
+| `generation` | no | `1` or `2`; omit to auto-detect |
 
 **Returns:** Entry point, runtime, memory (MB), CPU, timeout, min/max instances, service account, VPC connector, ingress settings, environment variable names, trigger details, build config.
+
+Auto-detection falls back from Gen 2 to Gen 1 only after a typed Gen 2 `NotFound`. Permission, deadline, unavailable, quota, or client-initialization errors are returned directly instead of being masked by a Gen 1 attempt.
 
 ---
 
