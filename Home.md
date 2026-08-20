@@ -4,7 +4,7 @@
 
 **Safe by default — no configuration required:**
 - **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations require a valid preview plan and confirmation call before anything changes in GCP.
-- **Explicit cost controls.** Chargeable BigQuery cost reasoning is off until `COST_REASONING_ENABLED=true`; each query is dry-run and bytes-bounded. Cloud Recommender can be disabled with `RECOMMENDER_ENABLED=false`.
+- **Explicit cost controls.** Chargeable BigQuery cost reasoning is off until `COST_REASONING_ENABLED=true`; each query is dry-run and bytes-bounded. Multiple environments can route to separate billing-export datasets without cross-environment fallback. Cloud Recommender can be disabled with `RECOMMENDER_ENABLED=false`.
 - **Two-step mutation gate.** A state-drift-aware preview/confirmation protocol is enforced at the server level. The optional recommendation export uses the same gate. The server cannot prove that a distinct human initiated the second call; mandatory human review must be enforced by the MCP client or deployment policy.
 - **Authenticated remote access.** SSE requires a Google ID token by default; authentication can be disabled only on a loopback endpoint.
 
@@ -22,6 +22,7 @@ Managing distributed GCP infrastructure requires juggling the Cloud Console, `gc
 > *"Show my production architecture."*
 > *"Production is failing. Diagnose likely root causes and show me the evidence."*
 > *"Why did costs increase this week? Show the top offenders, new resources, idle resources, and unexpected traffic."*
+> *"Check yesterday's costs for preprod using its configured billing export."*
 > *"Show me the Pub/Sub topics with unacknowledged message lag above 10,000."*
 > *"I need a project security audit. Show Critical, High, Medium, Low, and the score."*
 > *"Find configuration drifts between dev and prod, and say exactly which alias is missing each resource."*

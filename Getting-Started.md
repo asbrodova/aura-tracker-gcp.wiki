@@ -106,7 +106,7 @@ gcloud auth application-default login \
 
 Run the setup script as a team admin. It preserves an existing `aura-tracker-mcp` account and reconciles the selected modules' APIs and read-only roles on every run. `MODULES` defaults to `all`, matching normal server startup; use `none` for resources only or the same comma-separated list passed to `--modules`. Always-on resource setup includes BigQuery metadata, Cloud Run snapshots, Storage Bucket Viewer plus Object Viewer, and the IAM capability resource. When `LOCAL_IMPERSONATION_PRINCIPAL` is set, the script grants `roles/iam.serviceAccountTokenCreator` to that user, group, or service account on the Aura Tracker service account only. `SECURITY_AUDIT_ENABLED=true` adds distinct fleet/organization setup; Kubernetes object inspection also requires the RBAC template documented in [[Security Posture|Security-Posture#Required-APIs-and-IAM]]. `RECOMMENDER_ENABLED=true` and `SERVICE_HEALTH_ENABLED=true` force their optional APIs into a restricted module setup; `MUTATION_ROLES=true` reconciles the opt-in mutation roles. Setup flags are additive: false or omitted flags do not disable APIs or revoke access.
 
-For multiple environments, the same ADC identity must have the required roles in every configured project. Run `scripts/setup-iam.sh` once per real project ID; aliases such as `dev` and `prod` are runtime chat selectors, not identifiers accepted by `gcloud`.
+For multiple environments, the same ADC identity must have the required roles in every configured workload project. Aliases such as `dev` and `prod` are runtime chat selectors, not identifiers accepted by `gcloud`. Multi-environment cost routing additionally requires BigQuery Job User in every unique query project and BigQuery Data Viewer on every mapped export dataset. Run the setup script once where the shared Aura service account lives, then apply its additional cross-project and dataset grants manually; the current script does not automate a multi-project grant list. See [[Cost Reasoning|Cost-Reasoning#Multiple-environments-and-billing-sources]].
 
 ---
 
@@ -160,6 +160,8 @@ Alternatively, MCP hosts that configure only environment variables can pass JSON
 ```
 
 Multiple projects require aliases and exactly one default. Do not also set `GCP_PROJECT_ID` or YAML `project_id`.
+
+If their billing exports live in different datasets, add `cost_reasoning.sources` to the same YAML file. A prompt that omits an environment uses the default environment and its source; a prompt naming `prod` uses only the source mapped to `prod`. See [[Cost Reasoning|Cost-Reasoning#Multiple-environments-and-billing-sources]] for separate-export, shared-export, and container JSON examples.
 
 ---
 

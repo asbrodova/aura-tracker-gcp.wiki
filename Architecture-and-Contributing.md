@@ -60,6 +60,7 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 - Local, DLP, chained, and project-ID privacy paths fail closed on opaque or unsupported MCP content; pre-dispatch errors never reflect arbitrary identifiers.
 - Graph collection caches immutable supersets; request-specific filtering/truncation occurs afterward and rebuilds edge/group references.
 - Drift comparison resolves both configured environments independently, normalizes environment-local references, and never treats a partial collector as proof that a resource is absent.
+- When the cost module is active, cost-source configuration is compiled after environment resolution into an immutable workload-project-to-source map. Billing table discovery and queries use only the selected source; BigQuery clients are reused by query project, no default-source fallback exists, and query/export project IDs are registered as mandatory MCP output replacements.
 - Adapter construction cleans up partially initialized clients, and `Close` is safe to call more than once. `main` returns errors through `run()` so deferred cleanup executes before process exit.
 
 ---

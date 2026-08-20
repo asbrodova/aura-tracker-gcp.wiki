@@ -68,15 +68,16 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cost
 The `cost` module is designed to make query cost visible and bounded:
 
 - disabled by default;
+- direct routing from the selected environment to its configured billing source, with no cross-environment fallback;
 - two fixed, parameterized statements per uncached analysis;
 - dry-run estimate before each statement;
 - rejection above `COST_QUERY_MAX_BYTES`;
 - the same `maximumBytesBilled` limit on execution;
 - partition-aware predicates, BigQuery-side aggregation/ranking, and bounded result rows;
-- 15-minute in-process response cache;
+- 15-minute in-process response cache whose key includes the selected workload project;
 - `coverage.bytes_processed` returned with every analysis.
 
-The default is 5 GiB per statement, not per complete tool call. An uncached successful call normally runs two statements, so set the ceiling according to your export size and BigQuery pricing model. See [[Cost Reasoning|Cost-Reasoning#Query-and-Cost-Safeguards]].
+The default is 5 GiB per statement, not per complete tool call. The same configured ceiling applies to every billing source. An uncached successful call normally runs two statements, so set the ceiling according to your export size and BigQuery pricing model. See [[Cost Reasoning|Cost-Reasoning#Query-and-Cost-Safeguards]].
 
 ---
 

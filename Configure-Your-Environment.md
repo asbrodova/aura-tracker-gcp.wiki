@@ -18,10 +18,11 @@
 | `RECOMMENDER_BQ_EXPORT_ENABLED` | no | `false` | Register the optional `gcp_export_recommendations_to_bq` mutation tool |
 | `RECOMMENDER_BQ_EXPORT_DATASET` | no | — | Default destination dataset for recommendation exports; overrides `recommender_export.dataset` in YAML |
 | `COST_REASONING_ENABLED` | no | `false` | Register the read-only `gcp_cost_explain` tool; requires a detailed billing export |
-| `COST_QUERY_PROJECT_ID` | no | default environment | Project that owns BigQuery cost-analysis jobs |
-| `BILLING_EXPORT_PROJECT_ID` | no | query project | Project containing the detailed billing export |
-| `BILLING_EXPORT_DATASET` | cost only | — | Dataset containing `gcp_billing_export_resource_v1_*` |
-| `BILLING_EXPORT_TABLE` | no | auto-discovered | Exact detailed export table; required when several matching tables exist |
+| `COST_REASONING_SOURCES_JSON` | no | — | Strict JSON array mapping environment aliases/project IDs to billing sources; mutually exclusive with YAML `sources` and legacy source settings |
+| `COST_QUERY_PROJECT_ID` | no | default environment | Legacy shared-source setting: project that owns BigQuery cost-analysis jobs |
+| `BILLING_EXPORT_PROJECT_ID` | no | query project | Legacy shared-source setting: project containing the detailed billing export |
+| `BILLING_EXPORT_DATASET` | legacy cost only | — | Legacy shared-source dataset containing `gcp_billing_export_resource_v1_*` |
+| `BILLING_EXPORT_TABLE` | no | auto-discovered | Legacy shared-source exact detailed export table |
 | `COST_REASONING_TIMEZONE` | no | `UTC` | IANA timezone for complete calendar-day comparison windows |
 | `COST_REASONING_HISTORY_DAYS` | no | `90` | Export history used for trends and first-seen classification, 14–366 days |
 | `COST_QUERY_MAX_BYTES` | no | `5368709120` | Positive maximum bytes billed per cost-analysis statement (5 GiB default) |
@@ -153,7 +154,7 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 
 The setup script always includes the APIs and roles used by the four resources, including `roles/storage.bucketViewer` for bucket enumeration and `roles/storage.objectViewer` for object listing. It enables `iamcredentials.googleapis.com`; Token Creator is granted only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
 
-Run `scripts/setup-iam.sh` for every actual project configured under `environments`; aliases are server-side selectors and are not valid GCP IAM targets.
+For multiple environments, run `scripts/setup-iam.sh` once in the project that owns the shared Aura service account, then grant that identity the required roles in every additional workload project. Multi-environment cost routing also needs BigQuery Job User in each unique query project and BigQuery Data Viewer on every mapped export dataset. The current script does not automate the multi-project grant list; aliases are server-side selectors and are not valid GCP IAM targets.
 
 ## User Config File
 
@@ -169,13 +170,20 @@ environments:
 
 cost_reasoning:
   enabled: true
-  query_project_id: finops-project
-  export_project_id: finops-project
-  dataset: cloud_billing
-  table: gcp_billing_export_resource_v1_ABCDEF_123456
   timezone: UTC
   history_days: 90
   max_bytes_billed: 5368709120
+  sources:
+    - environments: [dev]
+      query_project_id: finops-dev-project
+      export_project_id: billing-dev-project
+      dataset: cloud_billing
+      table: ""
+    - environments: [prod]
+      query_project_id: finops-prod-project
+      export_project_id: billing-prod-project
+      dataset: cloud_billing
+      table: gcp_billing_export_resource_v1_ABCDEF_123456
 
 recommender_export:
   enabled: false
@@ -199,7 +207,9 @@ Security suppression resources support `*` and `?` wildcards. `rule_id`, `resour
 
 `kubernetes_access: auto` first attempts the cluster endpoint and falls back to Connect Gateway. Use `direct` when every control plane is reachable, `connect_gateway` to prohibit direct access, or `disabled` to skip Kubernetes resources explicitly. Skipped or inaccessible clusters remain visible as incomplete coverage; they are never interpreted as clean.
 
-Environment variables override the corresponding YAML cost values. See [[Cost Reasoning|Cost-Reasoning]] and [[Security Posture|Security-Posture]] for details.
+Each cost source must name one or more configured aliases or project IDs. Every environment must be covered exactly once. A single central export can use one source with `environments: [dev, prod]`; the billing query still filters by the selected workload project.
+
+Legacy scalar cost fields remain valid and define one shared source for every environment. YAML `sources`, `COST_REASONING_SOURCES_JSON`, and legacy source fields/environment variables are mutually exclusive. The global enabled, timezone, history, and byte-limit environment variables still override their YAML values. JSON configuration rejects unknown fields. See [[Cost Reasoning|Cost-Reasoning]] and [[Security Posture|Security-Posture]] for details.
 
 The user config file is optional. A container or headless runtime without a discoverable/readable home directory starts from flags and environment variables instead of failing solely because `~/.aura-tracker.yaml` cannot be found. A malformed config file that can be read still stops startup.
 
@@ -284,6 +294,8 @@ The HTTP server limits request bodies to 2 MiB and headers to 64 KiB, applies bo
 The anonymization engine scrubs PII and credentials from successful results, structured content, tool errors, resources, and prompts before they leave the MCP server. Scrubbing traverses result metadata, annotations, resource links and URIs, prompt descriptions, embedded text resources, structured values, and JSON object keys. Off by default.
 
 Project aliases are a separate, always-on privacy boundary: whenever an environment has an alias, its configured project ID is replaced even when `ANONYMIZE_ENABLED=false`. Use `ANONYMIZE_PROJECT_ID=true` only when a single project has no alias and should still be hidden.
+
+When multi-environment cost routing is active, configured BigQuery query and billing-export project IDs are also always replaced with `[COST_PROJECT_ID]` before MCP results or errors are returned. This protection does not depend on `ANONYMIZE_ENABLED`.
 
 ### Enable with defaults
 

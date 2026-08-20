@@ -6,7 +6,7 @@
 
 ## Overview
 
-Cost Reasoning answers more than “what did this project cost?” The read-only `gcp_cost_explain` tool compares two equal, complete calendar-day windows and explains why regular net usage cost changed.
+Cost Reasoning answers more than “what did this project cost?” The read-only `gcp_cost_explain` tool compares two equal, complete calendar-day windows and explains why regular net usage cost changed. One Aura process can route different configured environments to different detailed billing-export datasets.
 
 One response includes:
 
@@ -59,10 +59,74 @@ COST_QUERY_MAX_BYTES=5368709120 \
 
 `BILLING_EXPORT_TABLE` is optional. When omitted, the first analysis discovers the dataset's sole table matching `gcp_billing_export_resource_v1_*`. If several detailed export tables exist, configure the exact table.
 
+### Multiple environments and billing sources
+
+Environment selection works the same way for cost reasoning as it does for logs, Monitoring, Recommender, and inventory:
+
+- when a request omits `project_id`, Aura uses the configured default environment;
+- an alias or configured project ID selects that environment explicitly;
+- the selected workload project's mapped billing source is used for table discovery and queries;
+- the query always filters billing rows with the selected workload project ID; and
+- results and errors use the configured alias instead of exposing that workload project ID; and
+- distinct BigQuery query/export project IDs are replaced with `[COST_PROJECT_ID]` before MCP output.
+
+Map environments to separate billing exports in `~/.aura-tracker.yaml`:
+
+```yaml
+environments:
+  - project_id: my-app-dev
+    alias: dev
+    default: true
+  - project_id: my-app-preprod
+    alias: preprod
+
+cost_reasoning:
+  enabled: true
+  timezone: Asia/Makassar
+  history_days: 90
+  max_bytes_billed: 5368709120
+  sources:
+    - environments: [dev]
+      query_project_id: finops-dev
+      export_project_id: billing-dev
+      dataset: cloud_billing
+    - environments: [preprod]
+      query_project_id: finops-preprod
+      export_project_id: billing-preprod
+      dataset: cloud_billing
+```
+
+When one central dataset contains billing rows for several projects, map them to one shared source:
+
+```yaml
+cost_reasoning:
+  enabled: true
+  timezone: UTC
+  sources:
+    - environments: [dev, preprod]
+      query_project_id: central-finops
+      export_project_id: central-finops
+      dataset: all_billing_data
+```
+
+Container deployments can provide the same source objects as strict JSON:
+
+```bash
+COST_REASONING_SOURCES_JSON='[{"environments":["dev"],"query_project_id":"finops-dev","export_project_id":"billing-dev","dataset":"cloud_billing"},{"environments":["preprod"],"query_project_id":"finops-preprod","export_project_id":"billing-preprod","dataset":"cloud_billing"}]'
+```
+
+When the cost module is active, every configured environment must be assigned exactly once. Startup then rejects unknown selectors, duplicate or missing mappings, empty source environment lists, invalid identifiers, and missing query projects or datasets. Strict configuration loading rejects unknown YAML/JSON fields regardless of the selected modules. `export_project_id` defaults to its source's `query_project_id`; `table` remains optional and is discovered only inside that source.
+
+The legacy scalar YAML fields and `COST_QUERY_PROJECT_ID`, `BILLING_EXPORT_PROJECT_ID`, `BILLING_EXPORT_DATASET`, and `BILLING_EXPORT_TABLE` remain supported. A legacy source is shared by every configured environment, preserving central-export installations. Do not combine legacy source settings with YAML `sources` or `COST_REASONING_SOURCES_JSON`; Aura rejects ambiguous startup configuration rather than merging it. Global enabled, timezone, history, and byte-limit environment variables can still override YAML.
+
+Aura never falls back to the default environment's billing source when another environment has no mapping. Startup coverage validation normally prevents this; the runtime guard returns a normal `cost reasoning is not configured for environment ...` tool error, and the MCP privacy layer masks an aliased workload project before returning it.
+
 Cost reasoning is registered only when both conditions are true:
 
 1. `COST_REASONING_ENABLED=true` (or YAML `cost_reasoning.enabled: true`); and
 2. the `cost` module is included by `--modules`, or the flag is omitted.
+
+When cost reasoning is enabled in configuration but `cost` is excluded by `--modules`, Aura skips cost-source compilation and cost-specific BigQuery client creation. General YAML/JSON parsing and environment-variable syntax remain strict.
 
 ## Automatic IAM Setup
 
@@ -89,22 +153,24 @@ The script:
 
 The script uses a project-wide BigQuery Data Viewer grant for idempotent setup. In production, prefer granting that role only on the billing-export dataset and remove the broader project binding.
 
+The current script interface configures one workload/query/export combination for the service account it creates in `PROJECT_ID`. For a multi-environment installation, use that one Aura service account and apply its additional workload, query-project, and dataset grants manually. Running the script with a different `PROJECT_ID` would create or select a different service account; Aura does not switch runtime credentials per environment.
+
 The setup script enables BigQuery and Cloud Asset Inventory. If Cloud Monitoring is not already enabled, enable `monitoring.googleapis.com` in the workload project. The optional `RECOMMENDER_ENABLED=true` setup flag enables Recommender.
 
 ## Required APIs and IAM
 
 | Scope | API / role | Used for |
 |---|---|---|
-| Query project | `bigquery.googleapis.com` | Dry runs and bounded query jobs |
-| Query project | `roles/bigquery.jobUser` | Create query jobs |
-| Export dataset | `roles/bigquery.dataViewer` | Discover and read the detailed export |
-| Workload project | `cloudasset.googleapis.com` | Confirm creation time for newly billed resources |
-| Workload project | `monitoring.googleapis.com` | Corroborate supported traffic changes |
-| Workload project | `recommender.googleapis.com` | Optional idle-resource findings |
-| Workload project | `roles/cloudasset.viewer` | Search resource inventory |
-| Workload project | `roles/serviceusage.serviceUsageConsumer` | Consume enabled APIs under the runtime identity |
-| Workload project | `roles/monitoring.viewer` | Corroborate supported traffic changes |
-| Workload project | `roles/recommender.viewer` | Optional idle-resource findings |
+| Every unique query project | `bigquery.googleapis.com` | Dry runs and bounded query jobs |
+| Every unique query project | `roles/bigquery.jobUser` | Create query jobs |
+| Every configured export dataset | `roles/bigquery.dataViewer` | Discover and read the detailed export |
+| Every workload project | `cloudasset.googleapis.com` | Confirm creation time for newly billed resources |
+| Every workload project | `monitoring.googleapis.com` | Corroborate supported traffic changes |
+| Every workload project | `recommender.googleapis.com` | Optional idle-resource findings |
+| Every workload project | `roles/cloudasset.viewer` | Search resource inventory |
+| Every workload project | `roles/serviceusage.serviceUsageConsumer` | Consume enabled APIs under the runtime identity |
+| Every workload project | `roles/monitoring.viewer` | Corroborate supported traffic changes |
+| Every workload project | `roles/recommender.viewer` | Optional idle-resource findings |
 
 If `RECOMMENDER_ENABLED=false`, core billing analysis still works. The response marks idle-resource coverage as skipped.
 
@@ -187,6 +253,8 @@ Traffic candidates require a material cost increase and at least a 1.5× increas
 ## Query and Cost Safeguards
 
 - Exactly two fixed, parameterized BigQuery statements run for an uncached analysis.
+- Source selection is a direct lookup by the resolved workload project; it never searches or falls back to another source.
+- Table discovery is limited to the selected source's export project and dataset.
 - Every statement is dry-run first.
 - A statement is rejected when its estimate exceeds `COST_QUERY_MAX_BYTES`.
 - Execution uses the same BigQuery `maximumBytesBilled` ceiling.
