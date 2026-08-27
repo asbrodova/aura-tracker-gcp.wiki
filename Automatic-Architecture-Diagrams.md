@@ -83,7 +83,7 @@ Graphviz source is returned in a fenced `dot` block. DOT generation is built in 
 
 SVG is rendered server-side with Graphviz `dot` and returned as an embedded `image/svg+xml` resource. The SVG is size-limited, parsed, and rejected if it contains scripts, embedded foreign content, event handlers, links, or external resource references.
 
-The official container includes Graphviz. For a local binary install, put `dot` on `PATH` or set:
+An image built from the repository `Dockerfile` includes Graphviz. For a local binary install, put `dot` on `PATH` or set:
 
 ```bash
 GRAPHVIZ_DOT_PATH=/usr/local/bin/dot

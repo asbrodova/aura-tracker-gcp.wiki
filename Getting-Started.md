@@ -5,7 +5,7 @@
 - **Go 1.26+** — [install](https://go.dev/dl/) (only needed if installing via Go toolchain or building from source)
 - **One or more GCP projects** with billing enabled
 - **`gcloud` CLI** — [install](https://cloud.google.com/sdk/docs/install)
-- **An MCP-compatible host** — Claude Desktop, VS Code with an MCP extension, or any stdio MCP client
+- **A compatible AI client** — Codex, Claude Desktop, Claude Code, Cowork, or another client that can start a local MCP stdio server
 
 ---
 
@@ -14,12 +14,12 @@
 **Homebrew (macOS / Linux) — recommended**
 
 ```bash
-brew install asbrodova/tap/aura-tracker-gcp
+brew install --cask asbrodova/tap/aura-tracker-gcp
 ```
 
 > **macOS Gatekeeper:** On first run macOS may block the binary with a "cannot be opened" warning. Fix with either:
-> - `xattr -d com.apple.quarantine $(which aura-tracker-gcp)` in your terminal, then restart Claude Desktop.
-> - **System Settings → Privacy & Security** → scroll down to `aura-tracker-gcp` → click **Allow Anyway**, then restart Claude Desktop.
+> - `xattr -d com.apple.quarantine "$(which aura-tracker-gcp)"` in your terminal, then restart your AI client.
+> - **System Settings → Privacy & Security** → scroll down to `aura-tracker-gcp` → click **Allow Anyway**, then restart your AI client.
 
 **Direct binary download (all platforms)**
 
@@ -45,15 +45,22 @@ curl -L https://github.com/asbrodova/aura-tracker-gcp/releases/latest/download/a
 go install github.com/asbrodova/aura-tracker-gcp/cmd/aura-tracker-gcp@latest
 ```
 
-**Docker**
+**Build and run a local container**
 
 ```bash
+git clone https://github.com/asbrodova/aura-tracker-gcp.git
+cd aura-tracker-gcp
+docker build -t aura-tracker-gcp:local .
+
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
   -e GCP_PROJECT_ID=my-project \
   -v "$HOME/.config/gcloud/application_default_credentials.json:/creds.json:ro" \
   -e GOOGLE_APPLICATION_CREDENTIALS=/creds.json \
-  ghcr.io/asbrodova/aura-tracker-gcp:latest
+  aura-tracker-gcp:local
 ```
+
+Aura does not currently publish an official container image. The command above builds the repository's `Dockerfile` locally.
 
 **Build from source**
 
@@ -73,11 +80,36 @@ The server uses [Application Default Credentials (ADC)](https://cloud.google.com
 gcloud auth application-default login
 ```
 
+Homebrew and direct-binary users do not need the repository setup script for authentication. Aura uses the identity supplied by ADC and that identity needs access to every configured project.
+
+The Recommender integration is switched on inside Aura by default, but the Google Cloud API and IAM role are project-level settings. Enable the API and grant the Aura runtime identity access in each project:
+
+```bash
+AURA_PRINCIPAL="user:you@example.com" # or serviceAccount:name@project.iam.gserviceaccount.com
+
+for AURA_PROJECT in your-dev-project-id your-preprod-project-id; do
+  gcloud services enable recommender.googleapis.com \
+    --project="$AURA_PROJECT"
+
+  gcloud projects add-iam-policy-binding "$AURA_PROJECT" \
+    --member="$AURA_PRINCIPAL" \
+    --role="roles/recommender.viewer" \
+    --condition=None
+done
+```
+
+`AURA_PROJECT` is the loop variable: on each pass it contains one real GCP project ID. Replace `AURA_PRINCIPAL` with the user or service account that runs Aura. Aliases such as `dev` and `preprod` are Aura selectors and cannot be passed to `gcloud`.
+
 ### Use a Service Account
 
 Create a dedicated service account with least-privilege roles (see [[Security and Safety|Security-and-Safety#Least-Privilege-IAM-Guide]]):
 
+The helper below is stored in the source repository. Clone the repository before running it, even if the executable itself was installed through Homebrew:
+
 ```bash
+git clone https://github.com/asbrodova/aura-tracker-gcp.git
+cd aura-tracker-gcp
+
 # Idempotent setup: provision APIs/roles for the default server surface
 PROJECT_ID=my-project bash scripts/setup-iam.sh
 
@@ -110,7 +142,29 @@ For multiple environments, the same ADC identity must have the required roles in
 
 ---
 
-## Connect to Claude Desktop
+## Connect an AI Client
+
+First find the installed executable:
+
+```bash
+which aura-tracker-gcp
+```
+
+Use the exact absolute path returned by this command. On Apple Silicon Homebrew normally returns `/opt/homebrew/bin/aura-tracker-gcp`; Intel macOS commonly returns `/usr/local/bin/aura-tracker-gcp`.
+
+### Codex
+
+Add Aura with the CLI:
+
+```bash
+codex mcp add aura-tracker-gcp \
+  --env GCP_PROJECT_ID=my-project-id \
+  -- "$(which aura-tracker-gcp)"
+```
+
+Run `codex mcp list` to verify the server. Codex app, CLI, and IDE extension share MCP settings from `~/.codex/config.toml`; a trusted project can instead use `.codex/config.toml`. See the [official Codex MCP setup](https://developers.openai.com/codex/mcp).
+
+### Claude Desktop
 
 Add to `claude_desktop_config.json`:
 - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
@@ -167,7 +221,7 @@ If their billing exports live in different datasets, add `cost_reasoning.sources
 
 ## Your First Query
 
-Once connected, try these in your LLM:
+Once connected, try these in your AI client:
 
 With aliases configured:
 
@@ -223,7 +277,7 @@ This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: tru
 
 ## Why Module Selection Matters
 
-By default, the 29 zero-configuration modules register 73 tool definitions, including project security audit and environment drift detection. Cost reasoning adds the 30th module flag and a 74th tool only when its detailed billing export is explicitly configured. Every registered tool schema is sent to the LLM as part of its context window on each request — this is how MCP works.
+By default, the 29 zero-configuration modules register 73 tool definitions, including project security audit and environment drift detection. Cost reasoning adds the 30th selectable module and a 74th tool only when its detailed billing export is explicitly configured. The optional recommendation-export module can add a 75th tool. Many AI clients include the available tool catalog or tool definitions in model context; a larger catalog can therefore affect token use and latency depending on the client and model.
 
 **That has a real cost:**
 
@@ -233,7 +287,7 @@ By default, the 29 zero-configuration modules register 73 tool definitions, incl
 
 **The fix is the `--modules` flag.** Load only the tools relevant to what you're doing right now. For a Cloud Run debugging session you don't need GKE Mesh, Spanner, or Supply Chain schemas in every prompt.
 
-When a module is excluded, the server also skips initializing that module's GCP SDK client — narrowing the OAuth token scope and reducing startup memory.
+When a module is excluded, the server also skips initializing that module's GCP SDK client, reducing startup work, memory use, and the set of GCP API clients that can make requests. Module selection does not narrow Aura's ADC OAuth scope; least privilege is enforced with IAM roles.
 
 ---
 
@@ -248,9 +302,11 @@ GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules cloudrun,pubsub
 # Load all modules (default — good for exploration)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp
 
-# Zero tools — the four read-only MCP Resources remain available
+# Zero tools — the context-resource catalog remains available
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
+
+The resource catalog contains four static resources per configured environment plus six URI templates. See [[MCP Resources Reference|MCP-Resources-Reference]].
 
 Prompts follow their dependencies: the BigQuery optimization prompt is absent without `monitoring`, the security prompt is absent without `security`, and the incident prompt is absent without `incident`.
 
@@ -265,7 +321,7 @@ Pick the combination that matches your current task. These are starting points �
 | **Serverless event-driven stack** | `cloudrun,functions,pubsub,eventarc,scheduler,workflows,tasks` |
 | **GKE investigation** | `gke,gke_workloads,gke_mesh,monitoring,logging` |
 | **Health & efficiency audit** | `aura,monitoring,cloudrun` |
-| **Security & IAM review** | `iam,secretmanager,logging` |
+| **Security posture & IAM review** | `security,iam,logging` |
 | **Current efficiency optimization** | `aura,monitoring,cloudsql` |
 | **Historical cost explanation** | `cost` (also set `COST_REASONING_ENABLED=true` and billing-export configuration) |
 | **Recommendation snapshot to BigQuery** | `recommender_export` (also enable and configure the export) |
@@ -279,9 +335,9 @@ Pick the combination that matches your current task. These are starting points �
 
 ---
 
-## Connect to Other MCP Hosts
+## Connect to Other AI Clients
 
-The server uses stdio transport by default: reads JSON-RPC from stdin, writes to stdout. Any MCP-compatible host works.
+Aura uses MCP stdio transport by default: it reads JSON-RPC from stdin and writes to stdout. Any client that supports local MCP stdio servers can connect to it.
 
 For HTTP/SSE mode, Google ID-token authentication is required by default and public base URLs must use HTTPS. See [[Configure Your Environment|Configure-Your-Environment#enabling-authenticated-sse-mode]].
 

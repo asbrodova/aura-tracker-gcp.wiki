@@ -1,6 +1,14 @@
 # Aura Tracker GCP
 
-> An open-source [Model Context Protocol](https://modelcontextprotocol.io) server that gives LLMs structured, safe access to your Google Cloud Platform infrastructure.
+> The open-source intelligence layer for Google Cloud.
+
+Ask a question in plain English. Aura investigates live GCP inventory, metrics, logs, IAM, topology, recommendations, and billing data—then returns a prioritized answer with evidence.
+
+Aura is an open-source, model-agnostic GCP intelligence engine. Codex, Claude Desktop, Claude Code, Cowork, and other AI clients connect to it through [Model Context Protocol (MCP)](https://modelcontextprotocol.io).
+
+**73 tools · 29 zero-configuration tool modules · 10 context-resource definitions · multi-environment routing · preview-before-change safety**
+
+![Aura Tracker GCP diagnoses failing scheduled Cloud Run jobs](https://raw.githubusercontent.com/asbrodova/aura-tracker-gcp/main/docs/aura-cloud-run-diagnosis.gif)
 
 **Safe by default — no configuration required:**
 - **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations require a valid preview plan and confirmation call before anything changes in GCP.
@@ -16,7 +24,7 @@
 
 Managing distributed GCP infrastructure requires juggling the Cloud Console, `gcloud` CLI, and dozens of service-specific APIs. When something goes wrong at 2 AM, piecing together logs, metrics, IAM bindings, and traffic splits across ten browser tabs is slow and error-prone.
 
-**Aura Tracker GCP is a bridge.** It exposes 73 default operations, one opt-in read-only cost-reasoning operation, and one opt-in BigQuery recommendation-export operation across the GCP service modules. Connect it to Claude Desktop (or any MCP-compatible host) and ask in plain language:
+**Aura Tracker GCP follows the problem across services.** It exposes 73 zero-configuration operations, one opt-in read-only cost-reasoning operation, and one opt-in BigQuery recommendation-export operation. Connect it to your preferred compatible AI client and ask naturally:
 
 > *"Which Cloud Run services have an Aura Score below 50 and what's causing it?"*
 > *"Show my production architecture."*
@@ -52,7 +60,7 @@ Finding which service is responsible for a latency spike — tracing it from Clo
 ┌──────────────────────────────────────────────────────┐
 │  You (natural language)                              │
 │         ↓                                            │
-│  LLM (Claude, GPT-4o, …)                            │
+│  AI client + model (Codex, Claude, …)               │
 │         ↓  MCP tool calls                            │
 │  Aura Tracker GCP  ←──────────────→  GCP APIs       │
 │         ↓                                            │
@@ -64,14 +72,14 @@ The server runs **locally** (or behind an HTTPS endpoint in SSE mode). It authen
 
 ---
 
-## Quick Start (3 Steps)
+## Quick Start (4 Steps)
 
 ### 1. Install
 
 **Homebrew (macOS / Linux) — recommended**
 
 ```bash
-brew install asbrodova/tap/aura-tracker-gcp
+brew install --cask asbrodova/tap/aura-tracker-gcp
 ```
 
 **Direct binary download (all platforms)**
@@ -85,7 +93,7 @@ curl -L https://github.com/asbrodova/aura-tracker-gcp/releases/latest/download/a
 sudo mv aura-tracker-gcp /usr/local/bin/
 ```
 
-> Building from source, Go toolchain install, and Docker usage are covered in [[Getting Started]].
+> Building from source, Go toolchain installation, and building a local container are covered in [[Getting Started]].
 
 ### 2. Authenticate with GCP
 
@@ -93,7 +101,27 @@ sudo mv aura-tracker-gcp /usr/local/bin/
 gcloud auth application-default login
 ```
 
-### 3. Connect to Claude Desktop
+### 3. Find the installed binary
+
+```bash
+which aura-tracker-gcp
+```
+
+Use the exact absolute path returned by this command. On Apple Silicon it is normally `/opt/homebrew/bin/aura-tracker-gcp`.
+
+### 4. Connect an AI client
+
+**Codex**
+
+```bash
+codex mcp add aura-tracker-gcp \
+  --env GCP_PROJECT_ID=my-project \
+  -- "$(which aura-tracker-gcp)"
+```
+
+Codex app, CLI, and IDE users share MCP settings from `~/.codex/config.toml`; trusted projects can use a project-scoped `.codex/config.toml`. See the [official Codex MCP setup](https://developers.openai.com/codex/mcp).
+
+**Claude Desktop**
 
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
@@ -101,7 +129,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 {
   "mcpServers": {
     "aura-tracker-gcp": {
-      "command": "aura-tracker-gcp",
+      "command": "/absolute/path/from-which/aura-tracker-gcp",
       "env": {
         "GCP_PROJECT_ID": "my-project"
       }
@@ -110,7 +138,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 }
 ```
 
-Restart Claude Desktop. Try: *"List my Cloud Run services."*
+Restart the client after saving. Try: *"Check whether my scheduled Cloud Run jobs are actually succeeding."*
 
 For multiple projects, configure named environments instead. Aliases are case-insensitive, and omitting one uses the default:
 
@@ -118,7 +146,7 @@ For multiple projects, configure named environments instead. Aliases are case-in
 {
   "mcpServers": {
     "aura-tracker-gcp": {
-      "command": "aura-tracker-gcp",
+      "command": "/absolute/path/from-which/aura-tracker-gcp",
       "env": {
         "GCP_ENVIRONMENTS_JSON": "[{\"project_id\":\"my-company-123\",\"alias\":\"dev\",\"default\":true},{\"project_id\":\"my-company-345\",\"alias\":\"prod\"}]"
       }
@@ -149,7 +177,9 @@ You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured p
 | Supply Chain | Artifact Registry, Cloud Build, Service Directory | 4 tools |
 | Advanced | GKE Workloads (5), GKE Mesh (1), Tagging (1) | Kubernetes-level visibility |
 
-73 tools by default; up to 75 when cost reasoning and recommendation export are configured. Full reference: [[Module Reference|Module-Reference]]
+73 tools with zero optional-feature configuration; up to 75 when cost reasoning and recommendation export are configured. The catalog consists of 29 immediately active tool modules, the feature-gated `cost` module, and the separately opt-in `recommender_export` module. Full reference: [[Module Reference|Module-Reference]]
+
+> **Recommender setup is per project.** Aura enables its Recommender integration at runtime by default, but it cannot enable `recommender.googleapis.com` or grant `roles/recommender.viewer` to its identity. Configure both in every environment project, or set `RECOMMENDER_ENABLED=false`. See [[Configure Your Environment|Configure-Your-Environment#environment-variables]].
 
 ---
 
@@ -162,13 +192,13 @@ You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured p
 | [[Configure Your Environment\|Configure-Your-Environment]] | All env vars, `--modules` flag, SSE mode |
 | [[Security and Safety\|Security-and-Safety]] | PII scrubbing, IAM least-privilege guide |
 | [[Project Security Posture\|Security-Posture]] | One-call project audit, severity findings, score, recommendations, coverage, and architecture diagram |
-| [[Managing GCP Costs\|Managing-GCP-Costs]] | Paid APIs, billing alerts |
+| [[Managing GCP Costs\|Managing-GCP-Costs]] | Cost-relevant API paths, usage controls, BigQuery safeguards, and verification |
 | [[Built-in Prompts and Workflows\|Built-in-Prompts-and-Workflows]] | `audit-security-posture`, `optimize-bigquery-costs`, `incident-response-helper` |
 | [[Incident Diagnosis\|Incident-Diagnosis]] | `gcp_incident_diagnose`, evidence scoring, scope safety, dependency checks |
 | [[Drift Detection\|Drift-Detection]] | `gcp_compare_environments`, supported components, alias semantics, normalization, coverage, and examples |
 | [[Cost Reasoning\|Cost-Reasoning]] | `gcp_cost_explain`, billing-export setup, drivers, safeguards, and limitations |
 | [[Recommender BigQuery Export\|Recommender-BigQuery-Export]] | Opt-in recommendation snapshot, IAM, dry-run, confirmation, and retry behavior |
 | [[Automatic Architecture Diagrams\|Automatic-Architecture-Diagrams]] | Production scoping, Mermaid, Graphviz, SVG, parameters, and examples |
-| [[MCP Resources Reference\|MCP-Resources-Reference]] | 10 built-in resources (BigQuery, Cloud Run, Storage, IAM) |
-| [[Module Reference\|Module-Reference]] | Index of 30 default modules plus optional recommendation export |
+| [[MCP Resources Reference\|MCP-Resources-Reference]] | Four static resources per environment plus six URI templates for BigQuery, Cloud Run, Storage, and IAM |
+| [[Module Reference\|Module-Reference]] | 29 zero-configuration tool modules, feature-gated cost reasoning, and optional recommendation export |
 | [[Architecture and Contributing\|Architecture-and-Contributing]] | Hexagonal architecture, adding tools |

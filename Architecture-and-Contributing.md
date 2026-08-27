@@ -67,7 +67,7 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 
 ## Adding a New Tool
 
-Follow these six steps (from `CLAUDE.md`):
+Follow these six steps from the repository's contributor guidance:
 
 **1.** Add input/output structs to `pkg/models/<domain>.go`
 
@@ -141,4 +141,12 @@ Update `README.md` whenever you:
 - Add, remove, or rename a tool (update the count, Tools table, architecture diagram, Project Layout, and example prompts)
 - Change environment variables, prerequisites, or architecture
 
-Stage README changes in the same commit as the code that required them.
+Keep the GitHub wiki synchronized as part of the same change:
+
+- Mirror every registered tool input name from `mcp.WithString`, `mcp.WithNumber`, `mcp.WithBoolean`, `mcp.WithArray`, or `mcp.WithObject` in that tool's parameter table.
+- Update [[Module Reference|Module-Reference]], [[MCP Resources Reference|MCP-Resources-Reference]], and the counts on [[Home]] when the catalog changes.
+- Add new pages to `_Sidebar.md` and verify every internal wiki link and anchor.
+- Recheck installation commands, feature defaults, IAM requirements, privacy boundaries, and pricing links against the current release behavior.
+- Run `git diff --check`, the Go tests, and a `tools/list` smoke test before release.
+
+Stage README changes in the same code commit that required them. The wiki has its own Git repository, so publish its matching documentation commit at the same time.

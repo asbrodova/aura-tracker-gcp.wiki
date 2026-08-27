@@ -1,1 +1,1 @@
-Documentation for [aura-tracker-gcp](https://github.com/asbrodova/aura-tracker-gcp) · Found a documentation issue? [Open an issue](https://github.com/asbrodova/aura-tracker-gcp/issues/new)
+Documentation for [aura-tracker-gcp](https://github.com/asbrodova/aura-tracker-gcp) · [Report a bug](https://github.com/asbrodova/aura-tracker-gcp/issues/new?template=bug_report.yml) · [Request a feature](https://github.com/asbrodova/aura-tracker-gcp/issues/new?template=feature_request.yml)
