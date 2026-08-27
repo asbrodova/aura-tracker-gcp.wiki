@@ -123,6 +123,20 @@ go test -race ./internal/gcp/... -run TestAggregateBottlenecks
 go vet ./...
 ```
 
+### Pull request checks
+
+The repository CI validates every pull request with:
+
+- the race-enabled Go test suite and coverage floor
+- `go vet`, a production binary build, and the IAM setup-script tests
+- golangci-lint
+- a complete build of the repository `Dockerfile`
+- GoReleaser configuration validation
+- reachable-vulnerability and secret scans
+- CodeQL analysis for Go and GitHub Actions
+
+Routine Go dependency updates are grouped by Dependabot. `github.com/mark3labs/mcp-go` is excluded from that group so protocol, environment-routing, and masking compatibility can be reviewed in an isolated pull request.
+
 ---
 
 ## Smoke Testing
