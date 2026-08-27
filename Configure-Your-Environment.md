@@ -35,7 +35,7 @@
 | `MCP_AUTH_ALLOWED_EMAILS` | no | — | Optional comma-separated allowlist. When set, the token must contain a verified email in this list. |
 | `TRACE_BACKEND` | no | `trace` | `trace` uses Cloud Trace v1 API; `monitoring` uses a Monitoring metric proxy |
 | `GRAPH_TIMEOUT_SECONDS` | no | `120` | Outer timeout for graph discovery, from 1 to 3600 seconds |
-| `GRAPHVIZ_DOT_PATH` | no | auto-discovered | Path to Graphviz `dot` for SVG diagrams; the official container sets `/usr/bin/dot`. Mermaid and DOT source need no executable |
+| `GRAPHVIZ_DOT_PATH` | no | auto-discovered | Path to Graphviz `dot` for SVG diagrams; the repository `Dockerfile` installs it at `/usr/bin/dot`. Mermaid and DOT source need no executable |
 
 > **Recommender setup is per project.** `RECOMMENDER_ENABLED` defaults to `true` inside Aura, but Aura cannot enable Google Cloud services or grant itself IAM access. Enable `recommender.googleapis.com` and grant the Aura runtime identity `roles/recommender.viewer` in every configured environment project. For example:
 >
@@ -102,7 +102,7 @@ GCP_ENVIRONMENTS_JSON='[{"project_id":"my-company-123","alias":"dev","default":t
 
 ## Selecting Modules
 
-Omit `--modules` to start all configured default modules. There are 30 default flags plus the opt-in `recommender_export` flag. The `cost` tool remains absent unless cost reasoning is enabled, and recommendation export remains absent unless its feature flag or YAML setting is enabled. Pass a comma-separated list to restrict startup:
+Omit `--modules` to start 29 immediately active tool modules plus the selectable `cost` module. The `cost` tool remains absent unless cost reasoning is configured, so the zero-configuration surface is 73 tools; configured cost reasoning adds the 74th. The separately opt-in `recommender_export` module can add the 75th. Pass a comma-separated list to restrict startup:
 
 ```bash
 # All modules (default)
@@ -137,11 +137,11 @@ GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=clo
 GCP_PROJECT_ID=my-project RECOMMENDER_BQ_EXPORT_ENABLED=true RECOMMENDER_BQ_EXPORT_DATASET=operations \
   ./aura-tracker-gcp --modules recommender_export
 
-# Zero tools (the four read-only MCP Resources remain available)
+# Zero tools (the context-resource catalog remains available)
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules none
 ```
 
-Modules excluded at startup also skip their GCP SDK client initialization, reducing memory usage and narrowing the OAuth token scope. Prompts are registered only when their required modules are present: `optimize-bigquery-costs` requires `monitoring`, `audit-security-posture` requires `security`, and `incident-response-helper` requires `incident`.
+The resource catalog contains four static resources per configured environment plus six URI templates. Modules excluded at startup also skip their GCP SDK client initialization, reducing startup work, memory use, and the set of API clients that can make requests. Module selection does not narrow Aura's ADC OAuth scope; use least-privilege IAM roles to restrict access. Prompts are registered only when their required modules are present: `optimize-bigquery-costs` requires `monitoring`, `audit-security-posture` requires `security`, and `incident-response-helper` requires `incident`.
 
 Full module list: [[Module Reference]]
 
@@ -161,7 +161,7 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 | `COST_REASONING_ENABLED` | `false` | Enable BigQuery/Cloud Asset APIs and reconcile cross-project cost-analysis roles |
 | `LOCAL_IMPERSONATION_PRINCIPAL` | empty | Enable the IAM Service Account Credentials API and grant this `user:`, `group:`, or `serviceAccount:` principal Token Creator on the Aura Tracker service account for keyless local ADC |
 
-The setup script always includes the APIs and roles used by the four resources, including `roles/storage.bucketViewer` for bucket enumeration and `roles/storage.objectViewer` for object listing. It enables `iamcredentials.googleapis.com`; Token Creator is granted only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
+The setup script always includes the APIs and roles used by the four static resource types, including `roles/storage.bucketViewer` for bucket enumeration and `roles/storage.objectViewer` for object listing. It enables `iamcredentials.googleapis.com`; Token Creator is granted only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
 
 For multiple environments, run `scripts/setup-iam.sh` once in the project that owns the shared Aura service account, then grant that identity the required roles in every additional workload project. Multi-environment cost routing also needs BigQuery Job User in each unique query project and BigQuery Data Viewer on every mapped export dataset. The current script does not automate the multi-project grant list; aliases are server-side selectors and are not valid GCP IAM targets.
 
@@ -341,7 +341,7 @@ GCP_PROJECT_ID=my-project \
 ./aura-tracker-gcp
 ```
 
-See [[Security and Safety#PII Scrubbing]] for built-in patterns and audit mode details.
+See [[Security and Safety|Security-and-Safety#PII-Scrubbing-Anonymization-Engine]] for built-in patterns and audit mode details.
 
 DLP and structured-output failures are fail-closed: if enabled content cannot be inspected or safely re-serialized, the server returns an error instead of emitting the original value.
 

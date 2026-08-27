@@ -12,7 +12,7 @@ This page covers what you get *out of the box*, before touching any environment 
 
 The 73 default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
 
-Cloud Recommender is a paid API used to add efficiency signals to Aura Scores. Runtime integration is enabled by default when the project API and IAM access are available. Disable it explicitly when you do not want those calls:
+Cloud Recommender adds efficiency signals to Aura Scores. Most recommendations currently have no additional charge; premium recommendation types can be billed separately, and quotas depend on your support level. Runtime integration is enabled by default when the project API and IAM access are available. Check the current [Recommender pricing](https://cloud.google.com/recommender/pricing) and disable it explicitly when you do not want those calls:
 
 ```bash
 # Disable Cloud Recommender calls
@@ -61,8 +61,8 @@ Every registered mutation requires the same server-enforced two-call protocol be
 - **Security posture:** audits run in memory, cache reports for five minutes, log counts rather than finding evidence, and never apply remediation automatically. Ancestor and cluster failures reduce granular coverage instead of being reported as secure.
 - **GKE Workloads:** literal values are withheld, secret and ConfigMap references expose names only, and arbitrary annotation values never serialize.
 - **Drift detection:** Secret Manager payloads are never read. Cloud Run environment values, GKE literal environment values, and withheld GKE annotations are compared through private one-way fingerprints whose reported difference values are always `[REDACTED]`.
-- **No external calls:** the server makes no outbound requests except to GCP service endpoints.
-- **No data persistence:** results flow directly from GCP to your LLM. Nothing is stored outside your environment.
+- **Bounded destinations:** Aura itself calls configured Google Cloud service endpoints. Your AI client and model provider receive tool results according to that client's configuration and privacy policy.
+- **No durable Aura result store:** results can be held briefly in bounded process-memory caches but Aura does not write tool results to durable server storage. This does not control retention by your AI client, model provider, terminal, or surrounding platform.
 
 ---
 
@@ -120,7 +120,7 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. This overr
 
 | Feature | Default | How to change |
 |---------|---------|--------------|
-| Cloud Recommender (paid API) | ✅ Enabled when API/IAM are available | `RECOMMENDER_ENABLED=false` |
+| Cloud Recommender integration | ✅ Enabled when API/IAM are available | `RECOMMENDER_ENABLED=false`; review current recommendation-specific pricing |
 | Recommendation BigQuery export | ❌ Disabled | `RECOMMENDER_BQ_EXPORT_ENABLED=true` |
 | Cost reasoning (BigQuery queries) | ❌ Disabled | `COST_REASONING_ENABLED=true` plus billing-export configuration |
 | PII / credential scrubbing | ❌ Disabled | `ANONYMIZE_ENABLED=true` |

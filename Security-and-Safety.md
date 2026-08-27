@@ -248,5 +248,5 @@ This calls `gcp_iam_test_permissions`, which returns a per-permission `allowed: 
 | Persists tool results in server storage | Results may be cached briefly in bounded process memory, but are not written to durable server storage |
 | Executes mutations without a confirmed `plan_id` | The `SafetyDecorator` in `internal/safety/decorator.go` enforces this at the port boundary |
 | Lets a configured environment operate on another project | Project IDs, GCP URNs, and project-bearing resource paths are validated before adapter calls; bucket ownership is verified for Storage/IAM reads |
-| Initializes unused GCP clients | Only clients needed for your enabled `--modules` set are instantiated, minimizing the OAuth token scope |
+| Initializes unused GCP clients | Only clients needed for your enabled `--modules` set are instantiated, reducing startup work, memory use, and request surface; module selection does not narrow the ADC OAuth scope |
 | Accepts anonymous public SSE traffic by default | Google ID-token authentication is required; unauthenticated mode is loopback-only |
