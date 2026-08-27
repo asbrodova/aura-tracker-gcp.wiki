@@ -155,7 +155,7 @@ Lists recent executions of a Cloud Run Job with their outcomes.
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `region` | yes | Region |
 | `job_name` | yes | Job name |
-| `limit` | no | Max executions to return (default: 10) |
+| `limit` | no | Max executions to return (default: 20) |
 
 **Returns:** Execution ID, state (`SUCCEEDED` / `FAILED` / `RUNNING` / `CANCELLED`), start time, completion time, task failure count.
 
@@ -175,7 +175,7 @@ These resources are available without a tool call. An LLM can read them directly
 
 ## Prompt Examples
 
-Use these directly with Claude Desktop or any MCP-compatible host.
+Use these directly with Codex, Claude, or another compatible AI client.
 
 **Inventory**
 > "List all Cloud Run services in `my-project` and show their current revision and traffic split."

@@ -57,7 +57,7 @@ Lists GKE clusters in the project.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `location` | no | Region or zone; `-` for all locations |
+| `location` | yes | Region, zone, or `-` for all locations |
 
 **Returns:** Cluster name, location, Kubernetes version, node pool count, endpoint, status, labels.
 
@@ -90,6 +90,7 @@ Identifies CPU, memory, and error-rate bottlenecks across all node pools in a cl
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
+| `lookback_minutes` | no | Metrics and logs window from 1–1,440 minutes (default: 30) |
 
 **Returns:** Per-node-pool CPU utilization, memory utilization, pod restart rate, and recent error signals. Bottlenecks are ranked by severity.
 

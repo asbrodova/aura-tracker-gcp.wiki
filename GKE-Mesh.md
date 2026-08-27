@@ -49,7 +49,6 @@ Returns service-to-service traffic edges inferred from Istio/ASM telemetry metri
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `location` | yes | Region or zone of the GKE cluster |
 | `cluster_name` | yes | Cluster name |
-| `namespace` | no | Filter to a specific namespace |
 | `lookback_hours` | no | Lookback window from 1–168 hours (default: 24); invalid negative/oversized values are rejected rather than clamped |
 
 **Returns:** Directed edges between services (`source → destination`) and normalized requests per minute. The Istio query uses documented workload/service label keys and filters both cluster name and location. Aligned request-rate samples are averaged before conversion to requests/minute; the log fallback divides observed request count by the actual lookback duration. Services with no traffic are omitted.

@@ -61,7 +61,7 @@ Gets full configuration for a single Eventarc trigger including all event filter
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `location` | yes | Region |
+| `region` | yes | Region |
 | `trigger_name` | yes | Trigger name |
 
 **Returns:** All event filters (attribute/operator/value), channel, transport config, destination, service account, creation time, labels.

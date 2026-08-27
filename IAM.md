@@ -95,8 +95,10 @@ Lists service accounts in the project.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `page_size` | no | Maximum service accounts to return, 1–1,000 (default: 250) |
+| `page_token` | no | Opaque `next_page_token` from a previous call |
 
-**Returns:** Service account name, email, display name, description, disabled status, unique ID.
+**Returns:** Service account name, email, display name, description, disabled status, unique ID, `next_page_token`, and `truncated`.
 
 ---
 

@@ -80,6 +80,7 @@ Lists Cloud Build triggers.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `region` | no | Filter by GCP region; omit to list triggers across all regions |
 
 **Returns:** Trigger name, event type (PUSH / PULL_REQUEST / MANUAL / PUBSUB / WEBHOOK), enabled status, tags, config filename (cloudbuild.yaml path), included/excluded files, substitution variables, service account.
 

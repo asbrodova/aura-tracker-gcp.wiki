@@ -48,7 +48,8 @@ Lists bounded secret metadata in the project.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `filter` | no | [Cloud Resource Manager filter expression](https://cloud.google.com/secret-manager/docs/filtering) |
+| `filter` | no | [Secret Manager filter expression](https://cloud.google.com/secret-manager/docs/filtering) |
+| `include_references` | no | Scan Cloud Run specifications for secret references (default: `false`) |
 
 **Returns:** Secret name, create time, labels, replication type, Cloud Run references when requested, `truncated`, and `references_truncated`. Secret collection and optional reference scanning each stop at 1,000 upstream items; `references_truncated` explicitly identifies an incomplete best-effort reference scan. Secret payloads are never requested.
 

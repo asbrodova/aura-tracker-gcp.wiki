@@ -64,6 +64,7 @@ Lists AlloyDB clusters.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `location` | no | Filter by region; omit to list across all regions |
 
 **Returns:** Cluster name, location, state, PostgreSQL version, cluster type (PRIMARY / SECONDARY), network, labels.
 
@@ -92,7 +93,7 @@ Lists Memorystore Redis instances.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `region` | no | Filter by region; `-` or omit for all regions |
+| `location` | no | Filter by region; omit to list across all regions |
 
 **Returns:** Instance name, region, tier (BASIC / STANDARD_HA), memory size (GB), Redis version, host (IP), port, state, labels.
 

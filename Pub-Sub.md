@@ -77,7 +77,7 @@ Lists a bounded subscription inventory in the project.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `topic` | no | Filter to subscriptions on a specific topic |
+| `topic_name` | no | Filter to subscriptions on a specific topic using its bare name |
 
 **Returns:** Subscription name, topic, push endpoint, dead-letter topic, filter, and `truncated`. Collection stops at 1,000 subscriptions.
 

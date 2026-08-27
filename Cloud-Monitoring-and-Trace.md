@@ -72,9 +72,11 @@ Lists available metric descriptors, optionally filtered by prefix.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `filter` | no | Metric type prefix, e.g. `run.googleapis.com` |
+| `filter` | no | Monitoring filter expression, for example `metric.type = starts_with("custom.")` |
+| `page_size` | no | Maximum descriptors to return, 1–1,000 (default: 250) |
+| `page_token` | no | Opaque `next_page_token` from a previous call |
 
-**Returns:** Metric type, display name, description, kind (GAUGE/DELTA/CUMULATIVE), value type, unit, labels.
+**Returns:** Metric type, display name, description, kind (GAUGE/DELTA/CUMULATIVE), value type, unit, labels, `next_page_token`, and `truncated`.
 
 ---
 
@@ -87,8 +89,10 @@ Lists services that have sent traces to Cloud Trace.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `page_size` | no | Maximum trace records or time series to inspect, 1–1,000 (default: 250) |
+| `page_token` | no | Opaque `next_page_token` from a previous call |
 
-**Returns:** Service names with trace activity.
+**Returns:** Service names with trace activity, selected `backend`, `next_page_token`, and `truncated`.
 
 ---
 
@@ -101,8 +105,11 @@ Lists Cloud Monitoring alert policies.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `filter` | no | Monitoring alert-policy filter expression, for example `enabled="true"` |
+| `page_size` | no | Maximum policies to return, 1–1,000 (default: 250) |
+| `page_token` | no | Opaque `next_page_token` from a previous call |
 
-**Returns:** Policy name, display name, enabled/disabled, severity, condition names and types, notification channels.
+**Returns:** Policy name, display name, enabled/disabled, severity, condition names, `next_page_token`, and `truncated`.
 
 ---
 
@@ -129,7 +136,7 @@ Lists Service Level Objectives.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `service_id` | no | Filter to a specific Monitoring service |
+| `service_name` | no | Filter by Monitoring service-name suffix |
 
 **Returns:** SLO name, display name, goal (0–1), calendar period, SLI type (request-based or windows-based).
 
@@ -159,10 +166,8 @@ Infers service-to-service dependency edges from Cloud Trace span parent/child re
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `lookback_hours` | no | Lookback from 1–720 hours (default: 168 = 7 days) |
-| `page_size` | no | Traces requested per API page, 1–1,000 |
-| `page_token` | no | Opaque continuation token from a previous response |
 
-**Returns:** Directed edges `(caller_service → callee_service)` with call counts, `next_page_token`, and `truncated`. Complete trace views are requested so parent/child spans are present; the collector follows at most ten pages in one call. Continue with the returned token rather than treating `truncated: true` as complete. Service inventory uses the root-span view and derives service identity from documented span names/labels.
+**Returns:** Directed edges `(caller_service → callee_service)` with call counts, scanned-trace count, backend, and coverage fields. Complete trace views are requested so parent/child spans are present; the tool scans a bounded maximum of 2,000 traces. Treat `truncated: true` as incomplete coverage—the tool schema does not expose caller-controlled trace pagination.
 
 ---
 

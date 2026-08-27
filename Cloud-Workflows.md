@@ -61,9 +61,9 @@ Lists recent executions of a workflow.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `location` | yes | Region |
+| `region` | yes | Region |
 | `workflow_name` | yes | Workflow name |
-| `limit` | no | Max executions to return (default: 10) |
+| `limit` | no | Max executions to return (default: 20) |
 
 **Returns:** Execution ID, state (`SUCCEEDED` / `FAILED` / `CANCELLED` / `ACTIVE`), start time, end time, duration, error message (for failed executions).
 

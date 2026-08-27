@@ -7,7 +7,7 @@
 
 ## Overview
 
-The Aura Score module computes a composite health and efficiency score (0–100) for Cloud Run services, Cloud SQL instances, BigQuery datasets, and GKE clusters. It surfaces the most actionable issues first, sorted worst-to-best.
+The Aura Score module computes a composite health and efficiency score (0–100) for Cloud Run services, Cloud SQL instances, BigQuery datasets, GKE clusters, and Cloud Storage buckets. It surfaces the most actionable issues first, sorted worst-to-best.
 
 **Score bands:**
 
@@ -115,7 +115,7 @@ Computes the Aura Score for a single resource.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `resource_kind` | yes | `cloud_run`, `cloud_sql`, `bigquery`, or `gke` |
+| `resource_kind` | yes | `cloud_run`, `cloud_sql`, `bigquery`, `gke`, or `gcs` |
 | `region` | yes | Resource region |
 | `resource_name` | yes | Resource name |
 
@@ -140,6 +140,37 @@ Project summaries are intentionally capped at 100 resources and use the longer b
 
 ---
 
+### `gcp_gke_get_aura_score`
+
+Performs a fresh GKE-specific deep dive, including node-pool autoscaling and version-drift evidence.
+
+**Parameters:**
+
+| Name | Required | Description |
+|------|----------|-------------|
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `location` | yes | Cluster region or zone |
+| `cluster_name` | yes | GKE cluster name |
+
+**Returns:** Aura Score and coverage fields plus CPU, memory, pod-restart, control-plane, release-channel version drift, and per-node-pool autoscaling evidence. Unlike the generic score, this deep-dive result is not served from the five-minute Aura cache.
+
+---
+
+### `gcp_gcs_get_aura_score`
+
+Scores one Cloud Storage bucket for security posture and cost efficiency.
+
+**Parameters:**
+
+| Name | Required | Description |
+|------|----------|-------------|
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `bucket_name` | yes | Cloud Storage bucket name |
+
+**Returns:** Aura Score fields, `security_posture` (`COMPLIANT`, `AT_RISK`, or `CRITICAL`), Public Access Prevention, Uniform Bucket-Level Access, versioning, lifecycle-rule count, storage class, and actionable reasons.
+
+---
+
 ## Prompt Examples
 
 **Project health dashboard**
@@ -153,6 +184,9 @@ Project summaries are intentionally capped at 100 resources and use the longer b
 
 **GKE health**
 > "What is the Aura Score for the `prod-cluster` GKE cluster in `us-central1`, and what's causing any degradation?"
+
+**Bucket posture**
+> "Check the Aura Score for bucket `customer-exports` and explain its security and lifecycle gaps."
 
 ---
 

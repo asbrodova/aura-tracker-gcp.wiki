@@ -94,6 +94,7 @@ Lists API Gateway instances.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `location` | no | Filter by GCP region; omit to list all locations |
 
 **Returns:** Gateway name, state (RUNNING / CREATING / FAILED), API config ID, hostname, labels.
 
@@ -138,6 +139,7 @@ Lists Private Service Connect consumer endpoints.
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `region` | no | Filter by GCP region; omit to list all regions |
 
 **Returns:** Endpoint name, target service, IP address, network, subnetwork, connection status.
 

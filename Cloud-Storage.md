@@ -78,7 +78,7 @@ Lists objects in a bucket, with optional prefix filtering (returns up to 1000 ob
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 | `bucket_name` | yes | Bucket name |
 | `prefix` | no | Object name prefix filter |
-| `limit` | no | Max objects to return (default: 1000) |
+| `max_results` | no | Maximum objects to return (default: 1,000; maximum: 1,000) |
 
 **Returns:** Object name, size (bytes), content type, storage class, create time, update time, MD5 hash.
 
