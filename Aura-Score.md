@@ -35,7 +35,7 @@ Missing telemetry is never substituted with a numeric zero. Labels and reasons a
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules aura
 ```
 
-Cloud Recommender efficiency signals are enabled at runtime by default, but require API and IAM setup. Configure both for a new or existing service account with:
+Cloud Recommender efficiency signals are enabled at runtime by default, but that runtime default does not enable the Google Cloud API or grant IAM access. Configure both for a new or existing service account in every configured project:
 
 ```bash
 PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
@@ -56,9 +56,10 @@ gcloud services enable monitoring.googleapis.com container.googleapis.com \
   run.googleapis.com sqladmin.googleapis.com bigquery.googleapis.com
 ```
 
-The default setup module set includes Aura, so `scripts/setup-iam.sh` enables Recommender and grants its viewer role. `RECOMMENDER_ENABLED=true` can force the same setup when `MODULES` is restricted. The manual equivalent is:
+The default setup module set includes Aura, so `scripts/setup-iam.sh` enables Recommender and grants its viewer role in the `PROJECT_ID` passed to that invocation. `RECOMMENDER_ENABLED=true` can force the same setup when `MODULES` is restricted. For multiple environments, repeat the API setup for each real project ID and grant the same Aura runtime identity `roles/recommender.viewer` in each project. The manual API equivalent is:
 ```bash
-gcloud services enable recommender.googleapis.com
+gcloud services enable recommender.googleapis.com --project=your-dev-project-id
+gcloud services enable recommender.googleapis.com --project=your-preprod-project-id
 ```
 
 ---

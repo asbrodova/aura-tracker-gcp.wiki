@@ -14,7 +14,7 @@
 | `ANONYMIZE_ENABLED` | no | `false` | Set `true` to enable PII scrubbing on all tool outputs |
 | `ANONYMIZE_CONFIG_PATH` | no | — | Path to YAML anonymization config file |
 | `ANONYMIZE_PROJECT_ID` | no | `false` | Mask an unaliased project as `[GCP_PROJECT_ID]`. Projects with aliases are always returned by alias. |
-| `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; successful reads are cached for 12 hours and quota-blocked reads resume automatically after their reported reset time |
+| `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; this Aura runtime default does not enable the Google API or grant IAM access in configured projects |
 | `RECOMMENDER_BQ_EXPORT_ENABLED` | no | `false` | Register the optional `gcp_export_recommendations_to_bq` mutation tool |
 | `RECOMMENDER_BQ_EXPORT_DATASET` | no | — | Default destination dataset for recommendation exports; overrides `recommender_export.dataset` in YAML |
 | `COST_REASONING_ENABLED` | no | `false` | Register the read-only `gcp_cost_explain` tool; requires a detailed billing export |
@@ -36,6 +36,15 @@
 | `TRACE_BACKEND` | no | `trace` | `trace` uses Cloud Trace v1 API; `monitoring` uses a Monitoring metric proxy |
 | `GRAPH_TIMEOUT_SECONDS` | no | `120` | Outer timeout for graph discovery, from 1 to 3600 seconds |
 | `GRAPHVIZ_DOT_PATH` | no | auto-discovered | Path to Graphviz `dot` for SVG diagrams; the official container sets `/usr/bin/dot`. Mermaid and DOT source need no executable |
+
+> **Recommender setup is per project.** `RECOMMENDER_ENABLED` defaults to `true` inside Aura, but Aura cannot enable Google Cloud services or grant itself IAM access. Enable `recommender.googleapis.com` and grant the Aura runtime identity `roles/recommender.viewer` in every configured environment project. For example:
+>
+> ```bash
+> gcloud services enable recommender.googleapis.com --project=your-dev-project-id
+> gcloud services enable recommender.googleapis.com --project=your-preprod-project-id
+> ```
+>
+> An alias such as `dev` or `preprod` is only an Aura selector; use the real project ID with `gcloud`.
 
 ---
 
