@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Go 1.26+** — [install](https://go.dev/dl/) (only needed if installing via Go toolchain or building from source)
+- **Go 1.27.4+** — [install](https://go.dev/dl/) (only needed if installing via Go toolchain or building from source)
 - **One or more GCP projects** with billing enabled
 - **`gcloud` CLI** — [install](https://cloud.google.com/sdk/docs/install)
 - **A compatible AI client** — Codex, Claude Desktop, Claude Code, Cowork, or another client that can start a local MCP stdio server

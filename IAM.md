@@ -39,16 +39,16 @@ gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com
 
 ### `gcp_iam_test_permissions`
 
-Tests which IAM permissions the server's identity holds on the project. With an explicit `permissions` argument it tests exactly that bounded set. The always-on `gcp://{project}/iam/my-permissions` resource instead derives its standard set from active modules plus resource dependencies, so disabled tools do not create misleading failures.
+Tests which IAM permissions the server's identity holds on the project. With an explicit `permissions` argument it tests exactly that bounded set. Without it, the tool tests the same set as the always-on `gcp://{project}/iam/my-permissions` resource: the permissions of the enabled modules plus the always-on resources, so disabled tools do not create misleading failures. Requests are batched at 100 permissions per API call.
 
 **Parameters:**
 
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `permissions` | no | Unique list of up to 100 permissions. Omit to test the server's standard read and mutation permission set. |
+| `permissions` | no | Unique list of up to 100 permissions. Omit to check every permission the enabled modules and MCP resources use. |
 
-**Returns:** List of `{permission, allowed}` pairs. For a module-derived preflight that covers the active server surface, read `gcp://{project}/iam/my-permissions`; its catalog includes every selectable module and the always-on BigQuery, Cloud Run, Storage, and IAM resources.
+**Returns:** List of `{permission, allowed}` pairs. The `gcp://{project}/iam/my-permissions` resource returns the same default check split into `granted` and `denied`.
 
 Cross-project cost reasoning also needs permissions on the query project and billing-export dataset. This workload-project preflight cannot prove those remote grants; verify them separately as described in [[Cost Reasoning|Cost-Reasoning#Required-APIs-and-IAM]].
 

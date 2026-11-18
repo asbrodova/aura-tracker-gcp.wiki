@@ -67,7 +67,7 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 
 ## Adding a New Tool
 
-Follow these six steps from the repository's contributor guidance:
+Follow these steps from the repository's contributor guidance. Guard tests fail the build when steps 3–5 are skipped.
 
 **1.** Add input/output structs to `pkg/models/<domain>.go`
 
@@ -76,24 +76,39 @@ Follow these six steps from the repository's contributor guidance:
 **3.** Implement the method on `gcpAdapter` in `internal/gcp/<domain>.go`
    - Call `a.rateWait(ctx, "domain.Method")` first
    - Call `a.withTimeout(ctx)` and `defer cancel()`
+   - Return `errClientNotInitialized(op, client)` when the SDK client is nil; modules only construct the clients they declare
    - Exhaust paginated APIs or expose an opaque `next_page_token`; never silently return only the first page
    - Bound any regional or per-resource fan-out and return partial collection errors explicitly
+   - Start goroutines only through `internal/safego` (`safego.WithContext`, or `defer safego.Recover(...)` in a raw goroutine)
    - Wrap errors with `wrapGCPError("domain.Method", err)`
 
-**4.** Create the tool definition + handler in `internal/mcp/tools/<domain>.go`
+**4.** Add the method to `SafetyDecorator` in `internal/safety/decorator.go`: a one-line pass-through for reads, the full preview/confirm flow for mutations
+
+**5.** Add a `<Method>Func` field to `internal/testutil/FakeGCPService` and call it from the fake method
+
+**6.** Create the tool definition + handler in `internal/mcp/tools/<domain>.go`
    - Use `mcp.NewTypedToolHandler(t.handlerFunc)` for automatic arg binding
    - Call `handleServiceError(toolName, err)` on service errors
    - Declare `mcp.Required()` parameters before optional ones — declaration order becomes JSON Schema order
    - Put numeric/string/array bounds in the JSON Schema and repeat essential validation at the adapter boundary
    - Return structured JSON for structured responses; do not format Go structs with `%+v`
 
-**5.** Add the tool to `GetTools()` on the domain's `*Tools` struct
+**7.** Add the tool to `GetTools()` on the domain's `*Tools` struct
 
-**6.** If adding a new domain, also add it to:
-   - `internal/gcp/modules.go` (`moduleClientDeps`)
-   - `internal/mcp/registry.go` (`AllModules`)
+**8.** If adding a new domain, also add it to:
+   - `internal/gcp/modules.go` (`moduleClientDeps`; every module needs an entry, or selecting it alone starts without its clients)
+   - `internal/mcp/registry.go` (module constant and `AllModules`) and `internal/mcp/server.go` (`allModules`)
    - `internal/mcp/permissions.go` (`modulePermissions`)
-   - `scripts/setup-iam.sh` (matching API/role capability mapping)
+   - `scripts/setup-iam.sh` and `scripts/setup-iam_test.sh` (matching API/role capability mapping)
+
+**Guard tests** that enforce the steps above:
+
+| Test | Fails when |
+|------|-----------|
+| `internal/safety/decorator_guard_test.go` | A port method is missing from `SafetyDecorator`, a read does not pass straight through, or a request with `DryRun` executes without a valid plan |
+| `internal/testutil/fake_gcp_service_test.go` | A port method has no working `<Method>Func` override |
+| `internal/safego/usage_test.go` | Code under `internal/` imports `errgroup` directly or starts a goroutine without `safego.Recover` |
+| `cmd/aura-tracker-gcp/module_matrix_test.go` | Any tool panics or hangs when only its module is enabled |
 
 Application-layer reasoning engines such as `internal/diagnostics`, `internal/costreasoning`, and `internal/drift` must depend on narrow interfaces satisfied by `ports.GCPService`; they must not import `internal/gcp`.
 
@@ -106,7 +121,11 @@ For a new mutation, add the method to `SafetyDecorator`, store the exact preview
 | REST 401/403 or gRPC `PermissionDenied`/`Unauthenticated` | `*PermissionDeniedError` with extracted IAM permissions where available | structured error result | `IsError: true` + missing permissions |
 | REST/gRPC not found | `*NotFoundError` | structured error result | `IsError: true` + message |
 | REST 408/429/5xx or transient gRPC status | `*RetriableError` (Recommender quota has a more specific typed error) | structured retriable result | retry guidance, including `retry_at` for Recommender quota |
+| Mutation without a valid plan | `*ConfirmationRequiredError` (from `SafetyDecorator`) | error result | `IsError: true` + how to preview and confirm |
+| Cost source missing for the environment | `*CostSourceNotConfiguredError` | error result | `IsError: true` + message |
 | Other error | wrapped `error` | `return nil, err` | generic JSON-RPC internal error |
+
+A panic in any tool, resource or prompt handler, or in a goroutine started through `internal/safego`, is recovered: the client gets a generic error for that request, the panic value and stack go to the server log only, and the server keeps running.
 
 ---
 

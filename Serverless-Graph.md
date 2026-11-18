@@ -19,6 +19,8 @@ This is a focused subset of the full [[Architecture Graph]] — faster to comput
 GCP_PROJECT_ID=my-project ./aura-tracker-gcp --modules serverlessgraph
 ```
 
+The module starts every client it needs on its own. Versions before v1.2.4 could crash when `serverlessgraph` was the only module selected; upgrade if you see that.
+
 ---
 
 ## Required GCP APIs

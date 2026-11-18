@@ -55,7 +55,30 @@ Step 2 — Execute (valid confirmation call required)
   Logs confirmation at WARN level with full audit context
 ```
 
-> **Diagram suggestion:** A UML sequence diagram with four actors: User, LLM, Aura Tracker GCP Server, GCP APIs. Show Step 1 ending at the User with a decision diamond, and Step 2 only proceeding if the user says "yes". Highlight the 10-minute TTL expiry window.
+```mermaid
+sequenceDiagram
+    actor User
+    participant LLM as LLM / MCP client
+    participant Server as Aura Tracker GCP
+    participant GCP as GCP APIs
+
+    User->>LLM: "Scale prod-pool to 5 nodes"
+    LLM->>Server: tool call, dry_run=true
+    Server->>GCP: read current state (no write)
+    GCP-->>Server: current node count / etag
+    Server-->>LLM: preview + plan_id (expires in 10 min)
+    LLM-->>User: show preview, ask for approval
+    alt User approves within 10 minutes
+        User->>LLM: "Yes, go ahead"
+        LLM->>Server: tool call, confirm_plan_id=<plan_id>
+        Server->>Server: check owner, lease plan, re-check state
+        Server->>GCP: execute stored request
+        GCP-->>Server: result
+        Server-->>LLM: result (plan consumed)
+    else User declines or plan expires
+        Note over Server: plan is never executed
+    end
+```
 
 **Key safety properties:**
 
