@@ -47,7 +47,7 @@ Lists Cloud SQL instances in the project.
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
 
-**Returns:** Instance name, database version (MYSQL_8_0, POSTGRES_15, SQLSERVER_2019_STANDARD, etc.), region, tier (machine type), state (RUNNABLE / SUSPENDED / PENDING_CREATE / MAINTENANCE), labels, primary IP address type (PRIVATE / PUBLIC).
+**Returns:** Instance name, database version (MYSQL_8_0, POSTGRES_15, SQLSERVER_2019_STANDARD, etc.), region, tier (machine type), state (RUNNABLE / SUSPENDED / PENDING_CREATE / MAINTENANCE), labels, and `settings`: edition, availability type, activation policy, disk type and auto-resize, deletion protection, connector enforcement, time zone, Query Insights, backups (enabled, point-in-time recovery, retention), network (public IP, private network, SSL mode, authorized-network count and whether one is open to the internet; the networks themselves are not listed), maintenance window, and database flags.
 
 ---
 

@@ -86,13 +86,13 @@ The MCP server instructions route drift, diff, difference, parity, and two-envir
 |---|---|
 | `bigquery` | Datasets, tables, partition fields, labels, and bounded table schemas |
 | `cloudrun` | Services, jobs, traffic, ingress, scaling, security settings, and the selected revision template |
-| `cloudsql` | Instances, database version, region, tier, and labels; advanced settings are reported as a coverage limitation |
+| `cloudsql` | Instances, database version, region, tier, labels, edition, availability (zonal/regional), disk type and auto-resize, deletion protection, backups and point-in-time recovery, public/private IP, SSL mode, authorized-network count and internet exposure, maintenance window, Query Insights, and database flags |
 | `datastores` | Spanner, AlloyDB, Firestore, and Memorystore inventory and exposed configuration |
 | `eventarc` | Triggers, destinations, transport topics, filters, service accounts, and labels |
 | `functions` | Gen 1 and Gen 2 functions, runtime, entry point, memory, timeout, identity, VPC connector, and labels |
 | `gke` | Clusters, node pools, versions, networking, identity, private-cluster and security settings, autoscaling, and add-ons |
 | `gke_workloads` | Workloads, container specs, Services, Ingress/HTTPRoute resources, and NetworkPolicies across discovered clusters |
-| `iam` | Service-account inventory and configuration; project and resource bindings are explicitly reported as not covered |
+| `iam` | Service-account inventory and configuration, and project IAM bindings: one entry per role (and per condition) with its members. Project IDs and the project numbers in Google-managed service agents are normalized, so equivalent grants compare equal. Resource-level bindings are not compared |
 | `monitoring` | Alert policies, uptime checks, SLOs, and dashboards |
 | `networking` | Load balancers, URL maps, NEGs, API Gateways, VPC networks, subnets, and PSC endpoints |
 | `pubsub` | Topics, labels, subscriptions, destinations, dead-letter topics, and filters |
@@ -100,9 +100,9 @@ The MCP server instructions route drift, diff, difference, parity, and two-envir
 | `secretmanager` | Secret names, labels, and replication mode; secret payloads are never read |
 | `storage` | Buckets, location/class, labels, versioning, uniform access, public-access prevention, and lifecycle-rule counts |
 | `supplychain` | Artifact Registry repositories, Cloud Build triggers, and Service Directory namespaces |
-| `tasks` | Queue presence; current rate and retry settings are reported as a coverage limitation |
+| `tasks` | Queues, dispatch rate limits (rate, burst, concurrency), retry settings (attempts, retry duration, backoff, doublings), and logging sampling ratio |
 | `vpcaccess` | Serverless VPC Access connectors and networks |
-| `workflows` | Workflow presence, descriptions, and labels |
+| `workflows` | Workflows, descriptions, labels, service account, call-log and execution-history levels, KMS key, environment variable names, and a SHA-256 of the workflow source (the source and variable values are never returned) |
 
 “Whole environment” means every component in this supported comparison surface. It does not imply that every GCP product or every field in every Google API is collected. Known limitations are returned in `coverage` and `warnings` rather than hidden.
 

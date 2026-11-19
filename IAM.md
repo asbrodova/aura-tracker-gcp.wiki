@@ -74,7 +74,7 @@ Gets IAM role→members bindings for a specific GCP resource.
 | `storage_bucket` | Cloud Storage bucket IAM policy |
 | `project` | Project-level IAM policy |
 
-**Returns:** List of `{role, members[]}` bindings.
+**Returns:** List of `{role, members[], condition}` bindings. Project policies are read at policy version 3, so a conditional binding carries its `condition` (title and expression).
 
 **Example URN:**
 ```
