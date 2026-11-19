@@ -273,11 +273,10 @@ For example:
 | Monitoring | [[Cloud Monitoring and Trace]] |
 | Supply chain | [[Supply Chain]] |
 
-Run the idempotent setup once per real project ID, not per alias:
+Grant the one Aura identity read access in every compared project. List the real project IDs, not aliases:
 
 ```bash
-PROJECT_ID=my-company-dev bash scripts/setup-iam.sh
-PROJECT_ID=my-company-prod bash scripts/setup-iam.sh
+PROJECT_ID=my-company-dev PROJECT_IDS=my-company-dev,my-company-prod bash scripts/setup-iam.sh
 ```
 
 For GKE workload comparison, the identity also needs Kubernetes read-only RBAC in each cluster. Inaccessible clusters appear as coverage gaps.

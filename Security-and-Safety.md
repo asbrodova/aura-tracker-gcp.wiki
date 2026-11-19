@@ -197,6 +197,7 @@ PROJECT_ID=my-project RECOMMENDER_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SERVICE_HEALTH_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project SECURITY_AUDIT_ENABLED=true bash scripts/setup-iam.sh
 PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=cloud_billing bash scripts/setup-iam.sh
+PROJECT_ID=aura-admin PROJECT_IDS=my-company-dev,my-company-prod bash scripts/setup-iam.sh
 PROJECT_ID=my-project MUTATION_ROLES=true bash scripts/setup-iam.sh
 ```
 
@@ -224,7 +225,7 @@ These grants are read-only. Connect Gateway also needs its generated impersonati
 | Workload project | `roles/monitoring.viewer` |
 | Workload project | `roles/recommender.viewer` (optional idle findings) |
 
-Prefer a dataset-level `roles/bigquery.dataViewer` grant in production. Full setup and limitations are documented in [[Cost Reasoning|Cost-Reasoning]].
+`scripts/setup-iam.sh` grants `roles/bigquery.dataViewer` on the billing-export dataset only. Full setup and limitations are documented in [[Cost Reasoning|Cost-Reasoning]].
 
 ### Additionally for Mutation Tools
 

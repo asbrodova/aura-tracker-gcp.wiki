@@ -152,19 +152,35 @@ The following variables configure `scripts/setup-iam.sh`; they are not all serve
 
 | Variable | Default | Setup effect when `true` |
 |---|---|---|
+| `PROJECT_ID` | required | Project that owns the `aura-tracker-mcp` service account |
+| `PROJECT_IDS` | `PROJECT_ID` | Comma-separated workload project IDs (not aliases). Every API and role is reconciled in each, for the one service account |
 | `MODULES` | `all` | Select the tool-module APIs and read-only roles to reconcile; use `none` or a comma-separated module list |
-| `MUTATION_ROLES` | `false` | Reconcile the opt-in mutation roles |
+| `MUTATION_ROLES` | `false` | Reconcile the opt-in mutation roles (`container.admin`, `run.admin`, and `compute.viewer` for the node-pool size preview). The server still stays read-only until it runs with `MUTATIONS_ENABLED=true` |
 | `RECOMMENDER_ENABLED` | `false` in the setup script | Enable `recommender.googleapis.com` and reconcile `roles/recommender.viewer` |
 | `SECURITY_AUDIT_ENABLED` | `false` | Enable the project-audit APIs and reconcile the read-only security collector roles |
 | `SECURITY_AUDIT_FLEET_PROJECT_ID` | `PROJECT_ID` | Fleet host project receiving GKE Hub Viewer and Connect Gateway Reader |
 | `SECURITY_AUDIT_ORGANIZATION_ID` | empty | When set with security audit enabled, reconcile read-only hierarchy IAM and deny-policy roles on this organization |
 | `SERVICE_HEALTH_ENABLED` | `false` | Enable `servicehealth.googleapis.com` and reconcile `roles/servicehealth.viewer` |
 | `COST_REASONING_ENABLED` | `false` | Enable BigQuery/Cloud Asset APIs and reconcile cross-project cost-analysis roles |
+| `COST_SOURCES` | empty | Several billing exports: comma-separated `QUERY_PROJECT:EXPORT_PROJECT:DATASET` entries (`EXPORT_PROJECT` may be empty to reuse the query project). Replaces `COST_QUERY_PROJECT_ID` / `BILLING_EXPORT_*` and requires `COST_REASONING_ENABLED=true` |
+| `BILLING_DATASET_ACCESS` | `dataset` | `dataset` grants BigQuery Data Viewer only on each billing-export dataset (via a `GRANT ... ON SCHEMA` statement); `project` grants it on the whole export project |
 | `LOCAL_IMPERSONATION_PRINCIPAL` | empty | Enable the IAM Service Account Credentials API and grant this `user:`, `group:`, or `serviceAccount:` principal Token Creator on the Aura Tracker service account for keyless local ADC |
 
-The setup script always includes the APIs and roles used by the four static resource types, including `roles/storage.bucketViewer` for bucket enumeration and `roles/storage.objectViewer` for object listing. It enables `iamcredentials.googleapis.com`; Token Creator is granted only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET`; optionally set `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`. These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
+The setup script always includes the APIs and roles used by the four static resource types, including `roles/storage.bucketViewer` for bucket enumeration and `roles/storage.objectViewer` for object listing. It enables `iamcredentials.googleapis.com`; Token Creator is granted only when `LOCAL_IMPERSONATION_PRINCIPAL` is provided. When it enables cost reasoning, also provide `BILLING_EXPORT_DATASET` (optionally with `COST_QUERY_PROJECT_ID` and `BILLING_EXPORT_PROJECT_ID`, which defaults to the query project) or list every export in `COST_SOURCES`. The administrator running the script needs permission to change the export datasets' access (for example BigQuery Data Owner on them). These switches are additive. A false or omitted value does not disable an API or revoke an existing role. Note that `RECOMMENDER_ENABLED` also controls the server at runtime, where its default is `true`; use `RECOMMENDER_ENABLED=false` on the server process to disable Recommender calls.
 
-For multiple environments, run `scripts/setup-iam.sh` once in the project that owns the shared Aura service account, then grant that identity the required roles in every additional workload project. Multi-environment cost routing also needs BigQuery Job User in each unique query project and BigQuery Data Viewer on every mapped export dataset. The current script does not automate the multi-project grant list; aliases are server-side selectors and are not valid GCP IAM targets.
+For multiple environments, run the script once with every workload project in `PROJECT_IDS`. Aura uses one identity for all environments, so `PROJECT_ID` names the project that owns that service account and `PROJECT_IDS` lists the real project IDs behind your aliases (aliases are server-side selectors, not IAM targets):
+
+```bash
+PROJECT_ID=aura-admin PROJECT_IDS=my-company-dev,my-company-prod bash scripts/setup-iam.sh
+
+# with one billing export per region
+PROJECT_ID=aura-admin PROJECT_IDS=my-company-dev,my-company-prod \
+  COST_REASONING_ENABLED=true \
+  COST_SOURCES=finops-eu::billing_eu,finops-us:billing-us-exports:billing_us \
+  bash scripts/setup-iam.sh
+```
+
+Each cost source gets BigQuery Job User in its query project and BigQuery Data Viewer on its export dataset. Map the same sources to environments in `cost_reasoning.sources` in the user config file.
 
 ## User Config File
 

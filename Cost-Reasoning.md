@@ -147,13 +147,23 @@ The script:
 - enables BigQuery in the query project;
 - enables Cloud Asset Inventory in the workload project;
 - grants `roles/bigquery.jobUser` on the query project;
-- grants `roles/bigquery.dataViewer` on the export project;
+- grants `roles/bigquery.dataViewer` on the billing-export dataset only (`BILLING_DATASET_ACCESS=project` grants it on the whole export project instead);
 - grants `roles/cloudasset.viewer` and `roles/serviceusage.serviceUsageConsumer` on the workload project;
 - enables Recommender and grants `roles/recommender.viewer` when `RECOMMENDER_ENABLED=true`.
 
-The script uses a project-wide BigQuery Data Viewer grant for idempotent setup. In production, prefer granting that role only on the billing-export dataset and remove the broader project binding.
+The dataset grant runs a `GRANT ... ON SCHEMA` statement in the query project, so the administrator needs permission to change the dataset's access. Re-running it is safe. If you set it up with an earlier version of the script, remove the old project-wide `roles/bigquery.dataViewer` binding from the export project.
 
-The current script interface configures one workload/query/export combination for the service account it creates in `PROJECT_ID`. For a multi-environment installation, use that one Aura service account and apply its additional workload, query-project, and dataset grants manually. Running the script with a different `PROJECT_ID` would create or select a different service account; Aura does not switch runtime credentials per environment.
+For several environments or billing exports, keep one Aura service account: list the workload projects in `PROJECT_IDS` and every export in `COST_SOURCES` (`QUERY_PROJECT:EXPORT_PROJECT:DATASET`, comma-separated):
+
+```bash
+PROJECT_ID=aura-admin \
+PROJECT_IDS=workload-dev,workload-prod \
+COST_REASONING_ENABLED=true \
+COST_SOURCES=finops-eu::billing_eu,finops-us:billing-us-exports:billing_us \
+bash scripts/setup-iam.sh
+```
+
+Running the script with a different `PROJECT_ID` would create or select a different service account; Aura does not switch runtime credentials per environment.
 
 The setup script enables BigQuery and Cloud Asset Inventory. If Cloud Monitoring is not already enabled, enable `monitoring.googleapis.com` in the workload project. The optional `RECOMMENDER_ENABLED=true` setup flag enables Recommender.
 
