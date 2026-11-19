@@ -48,22 +48,38 @@ curl -L https://github.com/asbrodova/aura-tracker-gcp/releases/latest/download/a
 go install github.com/asbrodova/aura-tracker-gcp/cmd/aura-tracker-gcp@latest
 ```
 
-**Build and run a local container**
+**Official container image**
+
+Every release publishes a multi-arch image (`linux/amd64`, `linux/arm64`) to GitHub Container Registry, tagged `X.Y.Z`, `X.Y` and `latest`:
+
+```bash
+docker run --rm -i \
+  --user "$(id -u):$(id -g)" \
+  -e GCP_PROJECT_ID=my-project \
+  -v "$HOME/.config/gcloud/application_default_credentials.json:/creds.json:ro" \
+  -e GOOGLE_APPLICATION_CREDENTIALS=/creds.json \
+  ghcr.io/asbrodova/aura-tracker-gcp:latest
+```
+
+The image runs as a non-root user and includes Graphviz for SVG diagrams. Each release image is signed with cosign (keyless, from the release workflow), and has an SBOM and a build-provenance attestation. Pin a version or digest in production and verify it before use:
+
+```bash
+gh attestation verify oci://ghcr.io/asbrodova/aura-tracker-gcp:X.Y.Z --owner asbrodova
+
+cosign verify ghcr.io/asbrodova/aura-tracker-gcp:X.Y.Z \
+  --certificate-identity-regexp '^https://github.com/asbrodova/aura-tracker-gcp/\.github/workflows/release\.yaml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+**Build the container yourself**
 
 ```bash
 git clone https://github.com/asbrodova/aura-tracker-gcp.git
 cd aura-tracker-gcp
 docker build -t aura-tracker-gcp:local .
-
-docker run --rm \
-  --user "$(id -u):$(id -g)" \
-  -e GCP_PROJECT_ID=my-project \
-  -v "$HOME/.config/gcloud/application_default_credentials.json:/creds.json:ro" \
-  -e GOOGLE_APPLICATION_CREDENTIALS=/creds.json \
-  aura-tracker-gcp:local
 ```
 
-Aura does not currently publish an official container image. The command above builds the repository's `Dockerfile` locally.
+The repository `Dockerfile` compiles from source with a pinned Go builder and produces the same runtime image.
 
 **Build from source**
 

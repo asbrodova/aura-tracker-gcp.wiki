@@ -274,13 +274,21 @@ With authentication disabled, the server binds to `127.0.0.1` and rejects a non-
 
 ### Deploy to Cloud Run
 
+Cloud Run pulls images from Artifact Registry, so copy the official release image there first. The copy keeps the image's digest, signature and attestations valid. Use a fixed version, not `latest`:
+
 ```bash
-# Build and push the container
-gcloud builds submit --tag gcr.io/MY_PROJECT/aura-tracker-gcp
+# One-time: a Docker repository for Aura
+gcloud artifacts repositories create aura --repository-format=docker --location=us-central1
+gcloud auth configure-docker us-central1-docker.pkg.dev
+
+# Copy the multi-arch release image (replace X.Y.Z with the release you deploy)
+docker buildx imagetools create \
+  --tag us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:X.Y.Z \
+  ghcr.io/asbrodova/aura-tracker-gcp:X.Y.Z
 
 # Deploy
 gcloud run deploy aura-tracker-gcp \
-  --image gcr.io/MY_PROJECT/aura-tracker-gcp \
+  --image us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:X.Y.Z \
   --set-env-vars GCP_PROJECT_ID=MY_PROJECT,MCP_TRANSPORT=sse,MCP_AUTH_MODE=required \
   --set-env-vars MCP_BASE_URL=https://$(gcloud run services describe aura-tracker-gcp --format 'value(status.url)') \
   --max-instances=1 \
@@ -301,13 +309,15 @@ MCP_AUTH_ALLOWED_EMAILS: operator@example.com
 
 ```bash
 gcloud run deploy aura-tracker-gcp \
-  --image gcr.io/MY_PROJECT/aura-tracker-gcp \
+  --image us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:X.Y.Z \
   --env-vars-file cloud-run-env.yaml \
   --max-instances=1 \
   --region us-central1
 ```
 
 In SSE mode, the MCP endpoint is `GET $MCP_BASE_URL/sse` and messages are sent to `POST $MCP_BASE_URL/message`. A path prefix in `MCP_BASE_URL` is preserved, so `https://host.example/mcp` mounts `/mcp/sse` and `/mcp/message`. Duplicate, dot, parent, escaped, backslash, query, fragment, and credential-bearing paths are rejected at startup.
+
+To build the image from source instead, run `gcloud builds submit --tag us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:local` in a clone of the repository.
 
 Keep Cloud Run at one instance unless the deployment guarantees that the initial stream and every message remain on the same instance. Sharing only the session-signing key would not move the live in-memory SSE stream. Bearer-authenticated SSE is intended for non-browser or same-origin clients that can set `Authorization`; native cross-origin `EventSource` clients are not supported by the current CORS/auth boundary.
 
