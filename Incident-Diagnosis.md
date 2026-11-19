@@ -4,7 +4,7 @@
 
 ## Overview
 
-The Incident Diagnosis module turns a broad report such as “production is failing” into one bounded, read-only correlation run. It inspects recent Cloud Run deployments and revisions, current versus baseline request/error/latency metrics, error logs, Admin Activity and IAM changes, discovered dependencies, and optional Personalized Service Health events.
+The Incident Diagnosis module turns a broad report such as “production is failing” into one bounded, read-only correlation run. It inspects recent Cloud Run deployments and revisions, current versus baseline request/error/latency metrics, error logs, Admin Activity and IAM changes, discovered dependencies, and optional Personalized Service Health events. It also diagnoses Cloud Functions and GKE workloads (see [Resource Types](#resource-types)).
 
 The result contains possible root causes in ranked order. Every hypothesis includes an independent likelihood score, evidence, contradicting evidence, and suggested read-only investigation. A score is an evidence-strength heuristic, not a probability; scores do not need to sum to 100.
 
@@ -76,6 +76,21 @@ gcloud logging read \
 
 An empty query can be valid when the project had no matching events. Permission or API errors indicate setup is incomplete. Google notes that new events can take a few hours to appear after API enablement. For details, see Google's [Service Health logs](https://cloud.google.com/service-health/docs/logs) and [Service Health access control](https://cloud.google.com/service-health/docs/manage-access) documentation.
 
+## Resource Types
+
+`resource_type` selects what is diagnosed:
+
+| `resource_type` | Evidence |
+|---|---|
+| `cloud_run_service` (default) | Everything described on this page |
+| `cloud_function`, Gen 2 | A Gen 2 function runs on a Cloud Run service, so it gets the full Cloud Run evidence set from that service (`targets[].function_name` keeps the function's name) |
+| `cloud_function`, Gen 1 | Executions by status (any status other than `ok` counts as a failed execution), p99 execution time, error logs, the latest deployment time, and Admin Activity/IAM changes |
+| `gke_workload` | Ready versus desired replicas, container restarts (`kubernetes.io/container/restart_count`), Kubernetes warning events (scheduling, image pulls, probes, back-offs, OOM kills), container error logs, and rollouts from Kubernetes Admin Activity audit logs |
+
+A function needs `service_name` (the function name); `region` is optional and a name found in several regions is analyzed in each. A GKE workload needs `service_name` (the workload name), `cluster_name` and `region` (the cluster location); `namespace` defaults to `default` and `workload_kind` to `Deployment`. Environment-label discovery applies to Cloud Run services only.
+
+GKE workloads add two hypotheses: **unavailable replicas** (with the scheduling, image-pull, probe or mount events behind them) and **crash-looping or OOM-killed containers**. Pods are matched to the workload by name prefix (`<workload>-`). Dependency checks apply to Cloud Run services and Gen 2 functions only.
+
 ## Required APIs
 
 ```bash
@@ -88,7 +103,7 @@ gcloud services enable \
   vpcaccess.googleapis.com
 ```
 
-`servicehealth.googleapis.com` is optional; enable it only for [platform-health correlation](#optional-platform-health-correlation).
+Add `cloudfunctions.googleapis.com` to diagnose Cloud Functions and `container.googleapis.com` to diagnose GKE workloads. `servicehealth.googleapis.com` is optional; enable it only for [platform-health correlation](#optional-platform-health-correlation).
 
 ## Required IAM
 
@@ -100,6 +115,8 @@ gcloud services enable \
 | `roles/pubsub.viewer` | Pub/Sub dependency health |
 | `roles/cloudsql.viewer` | Cloud SQL dependency state |
 | `roles/vpcaccess.viewer` | Serverless VPC Access connector state |
+| `roles/cloudfunctions.viewer` | Cloud Functions lookup, generation, and deployment time (`cloud_function`) |
+| `roles/container.viewer` | GKE workload replicas (`gke_workload`); the workload read also needs Kubernetes RBAC read access to the namespace |
 | `roles/servicehealth.viewer` | Optional Personalized Service Health access; required only with `include_platform_health=true` |
 
 No mutation role is required. `scripts/setup-iam.sh` reconciles the core read-only roles. Pass `SERVICE_HEALTH_ENABLED=true` at any time to enable the Service Health API and reconcile the optional viewer role, including when the service account already exists.
@@ -112,8 +129,12 @@ No mutation role is required. `scripts/setup-iam.sh` reconciles the core read-on
 |---|---|---|---|
 | `project_id` | no | default environment | Environment alias or configured project ID |
 | `environment` | no | `production` | Value matched against `env`, `environment`, or `stage` labels |
-| `service_name` | no | inferred | Cloud Run service; omit for label-based production discovery |
-| `region` | no | discovered | Region; omit to find a named service across regions |
+| `resource_type` | no | `cloud_run_service` | `cloud_run_service`, `cloud_function`, or `gke_workload` |
+| `service_name` | no | inferred | Cloud Run service, function, or GKE workload name; only Cloud Run services can be inferred from labels |
+| `region` | no | discovered | Region; omit to find a named service or function across regions. Required cluster location for `gke_workload` |
+| `cluster_name` | `gke_workload` | — | GKE cluster |
+| `namespace` | no | `default` | Kubernetes namespace (`gke_workload`) |
+| `workload_kind` | no | `Deployment` | `Deployment`, `StatefulSet`, or `DaemonSet` (`gke_workload`) |
 | `lookback_minutes` | no | `60` | Active incident window, 5–720 minutes |
 | `baseline_minutes` | no | `240` | Comparison window immediately preceding the active window |
 | `max_services` | no | `10` | Maximum inferred services, 1–25 |
@@ -139,6 +160,7 @@ The engine compares the active window with the preceding baseline and evaluates 
 - application exception or request-handler failure;
 - downstream dependency failure;
 - p99 latency regression;
+- GKE workload with unavailable replicas, and crash-looping or OOM-killed containers (GKE workloads only);
 - active, relevant Google Cloud platform event;
 - unclassified incident when symptoms are real but causal evidence is incomplete.
 
@@ -165,6 +187,10 @@ If no failure signal is visible but one or more collectors failed, the top-level
 If your services are not environment-labelled:
 
 > “Diagnose service payments-api in us-central1 for the last 90 minutes and compare it with the previous six hours.”
+
+> “The checkout Deployment in namespace shop on GKE cluster prod (us-central1) keeps restarting. Diagnose it.”
+
+> “Our resize-image Cloud Function started failing an hour ago. What changed?”
 
 ## Guardrails
 
