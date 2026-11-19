@@ -55,7 +55,7 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 
 - The environment wrapper validates project IDs and project-bearing resource names before adapter calls. A configured environment cannot be used to escape into another project.
 - SSE authentication lives at the transport boundary. The safety layer consumes only request metadata and remains transport-independent.
-- Authenticated SSE session IDs are bound to canonical token issuer/subject and audience. Live streams remain process-local, so horizontal deployments require one instance or session-affine routing.
+- Authenticated SSE session IDs are bound to canonical token issuer/subject and audience. Live streams, approval plans, rate limits, quota gates and caches remain process-local, so an SSE deployment runs exactly one instance (see [[Configure Your Environment|Configure-Your-Environment#run-exactly-one-instance]]).
 - Mutation previews are stored in memory with TTL, capacity, owner/session scope, and an execution lease. Adapter methods independently enforce state-version guards.
 - Local, DLP, chained, and project-ID privacy paths fail closed on opaque or unsupported MCP content; pre-dispatch errors never reflect arbitrary identifiers.
 - Graph collection caches immutable supersets; request-specific filtering/truncation occurs afterward and rebuilds edge/group references.

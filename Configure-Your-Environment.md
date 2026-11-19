@@ -286,13 +286,18 @@ docker buildx imagetools create \
   --tag us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:X.Y.Z \
   ghcr.io/asbrodova/aura-tracker-gcp:X.Y.Z
 
-# Deploy
+# Deploy (one instance; see "Run exactly one instance" below)
 gcloud run deploy aura-tracker-gcp \
   --image us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:X.Y.Z \
-  --set-env-vars GCP_PROJECT_ID=MY_PROJECT,MCP_TRANSPORT=sse,MCP_AUTH_MODE=required \
-  --set-env-vars MCP_BASE_URL=https://$(gcloud run services describe aura-tracker-gcp --format 'value(status.url)') \
-  --max-instances=1 \
+  --service-account aura-tracker-mcp@MY_PROJECT.iam.gserviceaccount.com \
+  --set-env-vars GCP_PROJECT_ID=MY_PROJECT,MCP_TRANSPORT=sse,MCP_AUTH_MODE=required,MCP_AUTH_ALLOWED_EMAILS=operator@example.com \
+  --max-instances=1 --session-affinity --timeout=3600 \
   --region us-central1
+
+# The service URL exists only after the first deploy; point Aura at it.
+URL="$(gcloud run services describe aura-tracker-gcp --region us-central1 --format 'value(status.url)')"
+gcloud run services update aura-tracker-gcp --region us-central1 \
+  --update-env-vars "MCP_BASE_URL=${URL},MCP_AUTH_AUDIENCE=${URL}"
 ```
 
 For multiple environments, use a Cloud Run environment-variable file so commas inside the JSON value are not interpreted as `--set-env-vars` separators:
@@ -311,15 +316,39 @@ MCP_AUTH_ALLOWED_EMAILS: operator@example.com
 gcloud run deploy aura-tracker-gcp \
   --image us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:X.Y.Z \
   --env-vars-file cloud-run-env.yaml \
-  --max-instances=1 \
+  --max-instances=1 --session-affinity --timeout=3600 \
   --region us-central1
 ```
+
+The repository also ships a declarative version of this service, [`deploy/cloud-run-sse.yaml.tmpl`](https://github.com/asbrodova/aura-tracker-gcp/blob/main/deploy/cloud-run-sse.yaml.tmpl), for `gcloud run services replace`.
 
 In SSE mode, the MCP endpoint is `GET $MCP_BASE_URL/sse` and messages are sent to `POST $MCP_BASE_URL/message`. A path prefix in `MCP_BASE_URL` is preserved, so `https://host.example/mcp` mounts `/mcp/sse` and `/mcp/message`. Duplicate, dot, parent, escaped, backslash, query, fragment, and credential-bearing paths are rejected at startup.
 
 To build the image from source instead, run `gcloud builds submit --tag us-central1-docker.pkg.dev/MY_PROJECT/aura/aura-tracker-gcp:local` in a clone of the repository.
 
-Keep Cloud Run at one instance unless the deployment guarantees that the initial stream and every message remain on the same instance. Sharing only the session-signing key would not move the live in-memory SSE stream. Bearer-authenticated SSE is intended for non-browser or same-origin clients that can set `Authorization`; native cross-origin `EventSource` clients are not supported by the current CORS/auth boundary.
+### Run exactly one instance
+
+An Aura SSE server is a single-instance service. These all live in the memory of the process that started the session:
+
+| State | What breaks on a second instance |
+|---|---|
+| Live SSE stream | A message routed to another instance has no stream to answer on, so the client sees a dropped session |
+| Approval plans (10-minute, single-use) | The user's approval reaches an instance that never made the preview; the change is refused and must be requested again |
+| Rate limiter and Recommender quota gate | Each instance enforces its own budget, so the limits multiply |
+| Architecture-graph and other caches | Results are recomputed and can differ between instances |
+
+Session-signing keys are generated per process as well, so sharing them would not help. The supported deployment is therefore one instance:
+
+| Cloud Run setting | Why |
+|---|---|
+| `--max-instances=1` | Never scale out |
+| `--session-affinity` | Route a client back to the same instance (best effort); this matters during a deploy, when the old and new revision briefly run side by side and sessions on the old one end |
+| `--timeout=3600` | Let an SSE stream stay open for up to an hour (the default 5 minutes drops it); clients reconnect after that |
+| `--min-instances=0` (default) or `1` | With `0`, an idle service scales to zero and sessions start fresh; `1` keeps it warm at the cost of an always-on instance |
+
+One instance serves many users: each SSE session is a long-lived request, and the default concurrency of 80 sessions per instance is plenty for a team. On startup in SSE mode Aura logs this requirement, and on Cloud Run it logs it as a warning naming these flags. If you need more capacity or high availability, run separate Aura services (for example one per team) rather than several instances of one service.
+
+Bearer-authenticated SSE is intended for non-browser or same-origin clients that can set `Authorization`; native cross-origin `EventSource` clients are not supported by the current CORS/auth boundary.
 
 The HTTP server limits request bodies to 2 MiB and headers to 64 KiB, applies bounded read/idle timeouts, and drains active connections for up to 10 seconds on `SIGINT` or `SIGTERM`.
 
