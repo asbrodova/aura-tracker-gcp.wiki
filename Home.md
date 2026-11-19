@@ -11,9 +11,9 @@ Aura is an open-source, model-agnostic GCP intelligence engine. Codex, Claude De
 ![Aura Tracker GCP diagnoses failing scheduled Cloud Run jobs](https://raw.githubusercontent.com/asbrodova/aura-tracker-gcp/main/docs/aura-cloud-run-diagnosis.gif)
 
 **Safe by default — no configuration required:**
-- **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations require a valid preview plan and confirmation call before anything changes in GCP.
+- **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations run only after you approve the previewed change in your MCP client.
 - **Explicit cost controls.** Chargeable BigQuery cost reasoning is off until `COST_REASONING_ENABLED=true`; each query is dry-run and bytes-bounded. Multiple environments can route to separate billing-export datasets without cross-environment fallback. Cloud Recommender can be disabled with `RECOMMENDER_ENABLED=false`.
-- **Two-step mutation gate.** A state-drift-aware preview/confirmation protocol is enforced at the server level. The optional recommendation export uses the same gate. The server cannot prove that a distinct human initiated the second call; mandatory human review must be enforced by the MCP client or deployment policy.
+- **Human approval for every change.** The server previews each change and asks you to approve it through your MCP client (MCP elicitation); the model cannot approve on its own. Plans are single-use, expire after 10 minutes, and are refused if the resource changed since the preview. The optional recommendation export uses the same gate. Clients that cannot show the prompt are refused.
 - **Authenticated remote access.** SSE requires a Google ID token by default; authentication can be disabled only on a loopback endpoint.
 
 → Full details: [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]

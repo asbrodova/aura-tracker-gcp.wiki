@@ -27,69 +27,55 @@ Two default tools can change GCP state, and a third opt-in tool can write recomm
 | `gcp_cloudrun_update_traffic` | Cloud Run traffic split percentages |
 | `gcp_export_recommendations_to_bq` | BigQuery table creation and recommendation-row inserts; registered only when explicitly enabled |
 
-All registered mutations are protected by a **two-step confirmation flow** enforced at the server level. The protocol prevents a direct one-call write, binds execution to previewed parameters, and rejects invalid plans. It does not prevent an autonomous client from making both calls.
+All registered mutations run **only after the user approves them in the MCP client**. The model can ask for a change and preview it, but it cannot confirm the change itself: approval comes from the person, through an MCP elicitation prompt the client shows them.
 
 ---
 
-## Two-Step Confirmation Flow
-
-```
-Step 1 — Preview
-─────────────────────────────────────────────────
-  LLM calls tool with dry_run=true
-        ↓
-  Server performs read-only discovery and previews the change (no write API call)
-  Returns: plan_id, human-readable description, expires_in=10min
-        ↓
-  MCP client may present the preview to a human or policy engine
-
-Step 2 — Execute (valid confirmation call required)
-─────────────────────────────────────────────────
-  LLM calls tool with confirm_plan_id=<plan_id>
-        ↓
-  Server rejects expired, in-use, or previously consumed plans,
-  then leases the valid plan
-  Re-checks mutation-relevant state for drift
-  Executes the mutation against GCP
-  Consumes the plan after success; releases it for retry after an API failure
-  Logs confirmation at WARN level with full audit context
-```
+## User Approval Flow
 
 ```mermaid
 sequenceDiagram
     actor User
-    participant LLM as LLM / MCP client
+    participant LLM as LLM
+    participant Client as MCP client
     participant Server as Aura Tracker GCP
     participant GCP as GCP APIs
 
     User->>LLM: "Scale prod-pool to 5 nodes"
-    LLM->>Server: tool call, dry_run=true
+    LLM->>Client: tool call
+    Client->>Server: tools/call
     Server->>GCP: read current state (no write)
     GCP-->>Server: current node count / etag
-    Server-->>LLM: preview + plan_id (expires in 10 min)
-    LLM-->>User: show preview, ask for approval
+    Server->>Server: store plan (10 min, this caller and session, single use)
+    Server-->>Client: approval prompt (plan ID as opaque state)
+    Client-->>User: "Resize node pool prod-pool from 3 to 5 nodes per zone?" [Approve] [Decline]
     alt User approves within 10 minutes
-        User->>LLM: "Yes, go ahead"
-        LLM->>Server: tool call, confirm_plan_id=<plan_id>
+        User->>Client: Approve
+        Client->>Server: same call + answer + plan state
         Server->>Server: check owner, lease plan, re-check state
         Server->>GCP: execute stored request
         GCP-->>Server: result
         Server-->>LLM: result (plan consumed)
-    else User declines or plan expires
-        Note over Server: plan is never executed
+    else User declines, cancels, or the plan expires
+        Server-->>LLM: "the user did not approve; nothing was modified"
     end
 ```
 
+Clients on MCP protocol 2026-07-28 or later receive an `input_required` result and retry the call with the user's answer. For older clients the server sends a standard `elicitation/create` request during the call. Either way the prompt goes to the person, not to the model.
+
 **Key safety properties:**
 
-- Plans expire after **10 minutes**. A stale `plan_id` is rejected with an actionable error message.
-- Each `plan_id` is **single-use after successful execution** and is leased during execution, preventing concurrent replay. A failed GCP call releases the lease so the same approved operation can be retried before expiry.
-- Execution uses the parameters stored during preview, not replacement values supplied at confirmation time.
-- GKE node count and Cloud Run etag are checked again before execution. If relevant state changed after preview, confirmation is rejected and a new preview is required.
-- Under authenticated SSE, plans are scoped to the validated issuer/subject and MCP session. A refreshed token for that identity can confirm even if its email changed; a different identity or session cannot.
+- The model cannot confirm: `confirm_plan_id` is not part of any tool schema, and the server refuses it if the model sends it. `dry_run=true` only previews; it never prompts and never executes.
+- Only an explicit **accept** executes. Decline, cancel, a missing answer, or `approve: false` leaves everything unchanged.
+- Plans expire after **10 minutes** and are **single-use after successful execution**. They are leased during execution, preventing concurrent replay. A failed GCP call releases the lease so the same approved operation can be retried before expiry.
+- Execution uses the parameters stored during preview, not values sent with the answer.
+- GKE node count and Cloud Run etag are checked again before execution. If relevant state changed after the preview, the approval is rejected and the change must be requested again.
+- Plans are scoped to the caller identity and MCP session. A plan ID echoed back from another session, or made up, is refused.
 - Plans also carry their mutation kind, so a valid plan ID from one operation cannot be consumed by another operation.
-- Both dry-run and confirmation are logged. Logs include actor, correlation ID, project, target, and before/after details.
-- `SAFETY_ENABLED=false` is limited to local stdio development. The server refuses it with SSE.
+- The approval prompt passes through the project-ID masker, so it shows environment aliases, never aliased project IDs.
+- **Fail closed:** if the client did not declare elicitation support, or the transport cannot deliver the prompt (mcp-go's SSE transport cannot send server-initiated requests to clients older than protocol 2026-07-28), the change is refused with an explanation.
+- Previews and approved executions are logged with actor, correlation ID, project, target, and before/after details.
+- `SAFETY_ENABLED=false` is limited to local stdio development: changes run without a prompt. The server refuses it with SSE.
 - Requiring a distinct human is a client/deployment control. Use a client approval UI, separate approver identity, or external policy gate when that requirement is mandatory.
 
 ---
@@ -269,7 +255,7 @@ This calls `gcp_iam_test_permissions`, which returns a per-permission `allowed: 
 |-------|-----|
 | Reads Secret Manager values | Only secret metadata (name, labels, create time) is fetched |
 | Persists tool results in server storage | Results may be cached briefly in bounded process memory, but are not written to durable server storage |
-| Executes mutations without a confirmed `plan_id` | The `SafetyDecorator` in `internal/safety/decorator.go` enforces this at the port boundary |
+| Executes mutations without the user's approval | Mutation tools ask the user through MCP elicitation (`internal/mcp/tools/approval.go`); the `SafetyDecorator` executes only the stored, approved plan |
 | Lets a configured environment operate on another project | Project IDs, GCP URNs, and project-bearing resource paths are validated before adapter calls; bucket ownership is verified for Storage/IAM reads |
 | Initializes unused GCP clients | Only clients needed for your enabled `--modules` set are instantiated, reducing startup work, memory use, and request surface; module selection does not narrow the ADC OAuth scope |
 | Accepts anonymous public SSE traffic by default | Google ID-token authentication is required; unauthenticated mode is loopback-only |

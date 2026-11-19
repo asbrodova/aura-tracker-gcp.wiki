@@ -81,7 +81,7 @@ List operations are bounded before their results are assembled in memory. APIs w
 | Module flag | Page | Tools | Mutation? |
 |------------|------|-------|-----------|
 | `cost` | [[Cost Reasoning]] | `cost_explain` | no — opt-in, chargeable BigQuery reads |
-| `recommender_export` | [[Recommender BigQuery Export|Recommender-BigQuery-Export]] | `export_recommendations_to_bq` | yes — opt-in BigQuery writes with two-step confirmation |
+| `recommender_export` | [[Recommender BigQuery Export|Recommender-BigQuery-Export]] | `export_recommendations_to_bq` | yes — opt-in BigQuery writes, run only after user approval |
 
 ---
 

@@ -42,7 +42,7 @@ go build ./internal/mcp/...  # compiles zero GCP SDK code
 
 | Layer | Package | Purpose |
 |-------|---------|---------|
-| Safety decorator | `internal/safety/` | Wraps `GCPService`; enforces two-step confirmation for mutations |
+| Safety decorator | `internal/safety/` | Wraps `GCPService`; stores single-use mutation plans and executes only an approved plan (the user approves in the MCP client via `internal/mcp/tools/approval.go`) |
 | Request metadata | `internal/requestmeta/` | Carries authenticated principal, MCP session, actor, and correlation IDs without coupling application packages to HTTP |
 | Anonymization | `internal/anonymize/` | Fail-closed scrubbing for results, structured content, errors, resources, and prompts |
 | Incident reasoning | `internal/diagnostics/` | Bounded, deterministic incident correlation over a narrow data-source interface |

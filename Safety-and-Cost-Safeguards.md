@@ -66,45 +66,42 @@ Every registered mutation requires the same server-enforced two-call protocol be
 
 ---
 
-## Two-Step Mutation Confirmation
+## User Approval for Mutations
 
-With `SAFETY_ENABLED=true`, every mutation listed above is protected by a two-step confirmation protocol enforced at the server boundary. A write cannot execute without a matching, unexpired `plan_id`, but the server does **not** prove that the second call came from a distinct human. Mandatory human-in-the-loop approval therefore depends on the MCP client, an external approval service, or deployment policy.
+With `SAFETY_ENABLED=true`, every mutation listed above runs only after **you** approve it in your MCP client. The server asks you directly through an MCP elicitation prompt; the model can request and preview a change but cannot approve it.
 
 ```
-Step 1 — Preview (read-only GCP discovery; no write call)
+1 — Request and preview (read-only GCP discovery; no write call)
 ──────────────────────────────────────────────────────
   You ask the LLM: "Scale the api-gateway node pool to 5 nodes"
         ↓
-  LLM calls tool with dry_run=true
+  LLM calls the tool
         ↓
-  Server generates a plan: what would change, current state vs. desired
-  Returns: plan_id + human-readable preview + 10-minute expiry
+  Server reads current state and stores a plan
+  (10-minute expiry, bound to this caller and session, single use)
         ↓
-  MCP client may present the preview to a human or policy engine
+  Server asks the MCP client to show you an approval prompt
 
-Step 2 — Execute (valid confirmation call required)
+2 — Your decision (in the client, not in the chat)
 ──────────────────────────────────────────────────────
-  You say: "Yes, proceed"
+  "Resize node pool api-gateway from 3 to 5 nodes per zone?"  [Approve] [Decline]
         ↓
-  LLM calls tool with confirm_plan_id=<plan_id>
-        ↓
-  Server validates: plan exists, belongs to this caller/session,
-                    is not expired, and is not already in use
-  Re-checks current mutation state for drift
-  Executes the mutation against GCP
-  Consumes the plan only after success
-  Logs the confirmation with full audit context
+  Approve: server leases the plan, re-checks current state,
+           executes the stored request, consumes the plan,
+           and logs the execution with full audit context
+  Decline, cancel, or no answer within 10 minutes: nothing changes
 ```
 
 **Key safety properties of this flow:**
 
-- Plans expire after **10 minutes**. A stale `plan_id` is rejected.
-- Each `plan_id` is leased while executing and **single-use after success**, so concurrent or completed replay is rejected. A failed API call releases it for a bounded retry before expiry.
-- Execution uses the exact request stored by the preview. Confirmation-time replacement parameters are ignored.
-- If GKE node count or Cloud Run etag changed after preview, execution stops and requires a fresh plan.
-- Authenticated SSE binds plans to the immutable token issuer/subject and MCP session. Plan kind is also checked, so one mutation cannot consume another mutation's plan ID.
-- Dry-run and confirmation logs include actor, correlation ID, project, resource, and before/after state.
-- If current state already matches desired state, the tool returns `no_change_needed: true` without executing anything.
+- The model cannot confirm: `confirm_plan_id` is not part of any tool schema and is refused if sent. `dry_run=true` only previews.
+- Plans expire after **10 minutes**, are leased while executing, and are **single-use after success**, so concurrent or completed replay is rejected. A failed API call releases the plan for a bounded retry before expiry.
+- Execution uses the exact request stored by the preview.
+- If GKE node count or Cloud Run etag changed after the preview, execution stops and the change must be requested again.
+- Plans are bound to the caller identity and MCP session, and to their mutation kind.
+- If the client cannot show approval prompts (no elicitation support, or an older client over SSE), the change is refused, never executed silently.
+- Preview and execution logs include actor, correlation ID, project, resource, and before/after state.
+- If current state already matches desired state, the tool returns `no_change_needed: true` without asking or executing anything.
 
 ### Disabling the Confirmation Gate (Development Only)
 
@@ -124,7 +121,7 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. This overr
 | Recommendation BigQuery export | ❌ Disabled | `RECOMMENDER_BQ_EXPORT_ENABLED=true` |
 | Cost reasoning (BigQuery queries) | ❌ Disabled | `COST_REASONING_ENABLED=true` plus billing-export configuration |
 | PII / credential scrubbing | ❌ Disabled | `ANONYMIZE_ENABLED=true` |
-| Two-step mutation protocol | ✅ Enabled | `SAFETY_ENABLED=false` (local stdio only) |
+| User approval for mutations | ✅ Enabled | `SAFETY_ENABLED=false` (local stdio only; changes run without a prompt) |
 | SSE caller authentication | ✅ Required | May be disabled only for a loopback endpoint |
 | Secret Manager value reads | ❌ Never | Not configurable |
 
@@ -152,7 +149,7 @@ This calls `gcp_iam_test_permissions`. The `gcp://{project}/iam/my-permissions` 
 |-------|-----|
 | Reads Secret Manager values | Only secret metadata (name, labels, create time) is fetched |
 | Persists tool results in server storage | Results may use short-lived bounded in-memory caches, but are not written to durable server storage |
-| Executes mutations without a confirmed `plan_id` | Enforced at the port boundary in `internal/safety/decorator.go` |
+| Executes mutations without your approval | Mutation tools ask you through MCP elicitation; `internal/safety/decorator.go` executes only the stored, approved plan |
 | Accepts anonymous public SSE traffic | ID-token authentication is required for every non-loopback deployment |
 | Initializes unused GCP clients | Only clients needed for enabled `--modules` are instantiated |
 | Allows cross-environment project escape | Project IDs and resource paths are validated against the selected configured environment |

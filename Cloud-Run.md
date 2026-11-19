@@ -90,7 +90,7 @@ Gets the full configuration snapshot for a single Cloud Run service.
 
 ### `gcp_cloudrun_update_traffic`
 
-Updates the traffic split percentages across revisions. **Mutation — requires two-step confirmation.**
+Updates the traffic split percentages across revisions. **Mutation — runs only after you approve it in your MCP client.**
 
 **Parameters:**
 
@@ -100,16 +100,15 @@ Updates the traffic split percentages across revisions. **Mutation — requires 
 | `region` | yes | Region |
 | `service_name` | yes | Service name |
 | `traffic` | yes | Array of `{revision, percent}` — must sum to 100 |
-| `dry_run` | no | `true` → preview only (Step 1) |
-| `confirm_plan_id` | no | Plan ID from dry-run response (Step 2) |
+| `dry_run` | no | `true` → preview only: before/after split, never asks for approval and never executes |
 
-**Returns (dry_run=true):** Human-readable change description, `plan_id`, `expires_in` (10 minutes).
+**Flow:** the server previews the before/after split, then asks you to approve it in the MCP client ("Change the traffic split of Cloud Run service `api` … from 20% api-00041, 80% api-00042 to 100% api-00042?"). Nothing changes unless you accept.
 
-**Returns (confirmed):** Final before/after traffic split after the Cloud Run long-running operation completes.
+**Returns (after approval):** Final before/after traffic split after the Cloud Run long-running operation completes.
 
-Traffic must contain unique, existing revision names; every percentage must be from 1–100 and the total must equal 100. Ordering alone does not count as a change. The preview records the service etag, and confirmation is rejected if the service changed before execution.
+Traffic must contain unique, existing revision names; every percentage must be from 1–100 and the total must equal 100. Ordering alone does not count as a change. The preview records the service etag, and the approved change is refused if the service changed before execution.
 
-See [[Security and Safety#Two-Step Confirmation Flow]] for the full confirmation workflow.
+See [[Security and Safety#User Approval Flow]] for the full approval workflow.
 
 ---
 
@@ -186,7 +185,7 @@ Use these directly with Codex, Claude, or another compatible AI client.
 **Stale revision check**
 > "Which Cloud Run services in `us-central1` are still sending traffic to a revision that is more than 5 revisions behind the latest?"
 
-**Traffic rollback — two-step safe**
+**Traffic rollback — approved in your client**
 > "I need to roll back `payments-api` in `us-central1` to revision `payments-api-00023-abc`. Show me what the traffic update would look like before making any changes."
 
 **Public ingress audit**

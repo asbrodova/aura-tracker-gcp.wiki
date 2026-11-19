@@ -98,7 +98,7 @@ Identifies CPU, memory, and error-rate bottlenecks across all node pools in a cl
 
 ### `gcp_gke_scale_deployment`
 
-Resizes a GKE node pool. **Mutation — requires two-step confirmation.**
+Resizes a GKE node pool. **Mutation — runs only after you approve it in your MCP client.**
 
 > Note: Despite its name, this tool resizes **node pools** via the GKE management API; the name is kept for compatibility with existing clients. It does not change Kubernetes Deployment replica counts. Use `kubectl scale` for that; Deployment scaling is not implemented in this server.
 
@@ -110,17 +110,18 @@ Resizes a GKE node pool. **Mutation — requires two-step confirmation.**
 | `location` | yes | Region or zone |
 | `cluster_name` | yes | Cluster name |
 | `node_pool_name` | yes | Node pool name |
-| `node_count` | yes | Desired node count |
-| `dry_run` | no | `true` → preview only (Step 1) |
-| `confirm_plan_id` | no | Plan ID from dry-run (Step 2) |
+| `node_count` | yes | Desired node count **per zone** (GKE applies it to every zone of the pool) |
+| `dry_run` | no | `true` → preview only: never asks for approval and never executes |
 
-**Returns (dry_run=true):** Current and requested count, description, `plan_id`, and `expires_in`. If the requested count already matches, `no_change_needed: true` is returned and no plan is created.
+**Flow:** the server previews the change, then asks you to approve it in the MCP client ("Resize node pool `pool` … from 3 to 5 nodes per zone across 3 zones (9 → 15 nodes in total)?"). Nothing changes unless you accept. If the requested count already matches, `no_change_needed: true` is returned without a prompt.
 
-**Returns (confirmed):** Previous count, requested count, node pool name, and the submitted GKE `operation_name`.
+**Returns:** previous and requested per-zone count, `zones`, `current_total_nodes`, `zone_sizes` (current size per zone), `size_source`, `autoscaling_enabled`, `warnings`, and after approval the submitted GKE `operation_name`.
 
-Confirmation re-reads the node pool and compares its current count with the preview. If it changed in the meantime, the request is rejected and must be previewed again.
+The current size is read from the pool's managed instance groups when the Compute Engine client is enabled (`size_source: instance_groups`). Otherwise the preview falls back to the size the pool was created with (`size_source: initial_node_count`) and warns that it may be out of date. The preview also warns when the cluster autoscaler manages the pool (it may change the size again) and when zones currently differ in size.
 
-See [[Security and Safety#Two-Step Confirmation Flow]].
+On approval the server re-reads the pool and compares its per-zone count with the preview. If it changed in the meantime, the change is refused and must be requested again.
+
+See [[Security and Safety#User Approval Flow]].
 
 ---
 
@@ -135,7 +136,7 @@ See [[Security and Safety#Two-Step Confirmation Flow]].
 **Autoscaling audit**
 > "Which GKE clusters in project my-project do not have autoscaling enabled on any node pool?"
 
-**Node pool resize (safe two-step)**
+**Node pool resize (approved in your client)**
 > "I need to scale the `general-pool` node pool in `prod-cluster` (us-central1) from 3 to 5 nodes. Show me a preview first."
 
 ---
