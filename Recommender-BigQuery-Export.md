@@ -9,7 +9,7 @@
 
 `gcp_export_recommendations_to_bq` snapshots active Cloud Recommender findings into BigQuery through streaming inserts. It currently collects Cloud Run idle, Cloud SQL idle, and Cloud SQL over-provisioned recommendations across all locations.
 
-This is a mutation: it may create the destination table and insert rows. It is registered only after explicit configuration and, like GKE scaling and Cloud Run traffic changes, writes only after you approve it in your MCP client.
+This is a mutation: it may create the destination table and insert rows. It is registered only after explicit configuration, including `MUTATIONS_ENABLED=true`, and, like GKE scaling and Cloud Run traffic changes, writes only after you approve it in your MCP client.
 
 This export is independent from [[Cost Reasoning]]. Cost reasoning reads the detailed Cloud Billing export; recommendation export writes operational recommendation records.
 
@@ -22,6 +22,7 @@ Environment variables:
 ```bash
 GCP_PROJECT_ID=my-project \
 RECOMMENDER_ENABLED=true \
+MUTATIONS_ENABLED=true \
 RECOMMENDER_BQ_EXPORT_ENABLED=true \
 RECOMMENDER_BQ_EXPORT_DATASET=operations \
 ./aura-tracker-gcp
@@ -30,6 +31,7 @@ RECOMMENDER_BQ_EXPORT_DATASET=operations \
 Or `~/.aura-tracker.yaml`:
 
 ```yaml
+mutations_enabled: true
 recommender_export:
   enabled: true
   dataset: operations

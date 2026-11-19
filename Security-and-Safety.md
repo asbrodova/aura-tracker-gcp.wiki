@@ -19,7 +19,7 @@ Authentication can be disabled only for a loopback `MCP_BASE_URL`; in that mode 
 
 ## Mutation Operations
 
-Two default tools can change GCP state, and a third opt-in tool can write recommendation rows to BigQuery:
+The server is **read-only by default**. Three tools can change state, and they are registered only when the server runs with `MUTATIONS_ENABLED=true` (the BigQuery export also needs `RECOMMENDER_BQ_EXPORT_ENABLED=true`):
 
 | Tool | What it changes |
 |------|----------------|
@@ -27,7 +27,7 @@ Two default tools can change GCP state, and a third opt-in tool can write recomm
 | `gcp_cloudrun_update_traffic` | Cloud Run traffic split percentages |
 | `gcp_export_recommendations_to_bq` | BigQuery table creation and recommendation-row inserts; registered only when explicitly enabled |
 
-All registered mutations run **only after the user approves them in the MCP client**. The model can ask for a change and preview it, but it cannot confirm the change itself: approval comes from the person, through an MCP elicitation prompt the client shows them.
+Without the switch they do not exist on the server, and the safety layer refuses mutations as a second line of defence. When enabled, mutations run **only after the user approves them in the MCP client**. The model can ask for a change and preview it, but it cannot confirm the change itself: approval comes from the person, through an MCP elicitation prompt the client shows them.
 
 ---
 

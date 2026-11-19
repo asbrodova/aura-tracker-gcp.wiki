@@ -10,7 +10,7 @@ This page covers what you get *out of the box*, before touching any environment 
 
 **Short answer:** chargeable BigQuery cost analysis is disabled until you explicitly opt in. Other tools call GCP services under their normal quotas and pricing.
 
-The 73 default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
+The default tools use standard GCP APIs such as Cloud Run, GKE, Pub/Sub, and Monitoring. Calls are equivalent to those made through the Cloud Console or `gcloud` and remain subject to each service's quota and pricing.
 
 Cloud Recommender adds efficiency signals to Aura Scores. Most recommendations currently have no additional charge; premium recommendation types can be billed separately, and quotas depend on your support level. Runtime integration is enabled by default when the project API and IAM access are available. Check the current [Recommender pricing](https://cloud.google.com/recommender/pricing) and disable it explicitly when you do not want those calls:
 
@@ -45,7 +45,7 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 
 ## Read-Only by Default
 
-**71 of the 73 default tools are pure reads.** The optional `gcp_cost_explain` tool is also read-only. Two default tools can change GCP state; an additional BigQuery export mutation can be registered explicitly:
+**All 71 tools registered by default are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The tools below change GCP state; they are registered only when the server runs with `MUTATIONS_ENABLED=true` (the BigQuery export also needs its own opt-in):
 
 | Tool | What it changes |
 |------|----------------|
@@ -53,7 +53,7 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 | `gcp_cloudrun_update_traffic` | Cloud Run traffic split percentages |
 | `gcp_export_recommendations_to_bq` *(opt-in)* | BigQuery table creation and active-recommendation inserts |
 
-Every registered mutation requires the same server-enforced two-call protocol before executing (see below). A client may put a human approval UI between those calls, but the server cannot independently verify that a distinct human approved the confirmation.
+Without `MUTATIONS_ENABLED=true` these tools do not exist on the server, their write permissions are left out of `gcp_iam_test_permissions`, and the safety layer refuses any mutation as a second line of defence. With it, every change still needs your approval in the MCP client (see below).
 
 ### Additional Read-Only Guarantees
 
@@ -118,7 +118,8 @@ The server logs a **WARNING** on startup when `SAFETY_ENABLED=false`. This overr
 | Feature | Default | How to change |
 |---------|---------|--------------|
 | Cloud Recommender integration | ✅ Enabled when API/IAM are available | `RECOMMENDER_ENABLED=false`; review current recommendation-specific pricing |
-| Recommendation BigQuery export | ❌ Disabled | `RECOMMENDER_BQ_EXPORT_ENABLED=true` |
+| Mutation tools (node-pool scaling, traffic updates, export) | ❌ Disabled | `MUTATIONS_ENABLED=true` |
+| Recommendation BigQuery export | ❌ Disabled | `RECOMMENDER_BQ_EXPORT_ENABLED=true` plus `MUTATIONS_ENABLED=true` |
 | Cost reasoning (BigQuery queries) | ❌ Disabled | `COST_REASONING_ENABLED=true` plus billing-export configuration |
 | PII / credential scrubbing | ❌ Disabled | `ANONYMIZE_ENABLED=true` |
 | User approval for mutations | ✅ Enabled | `SAFETY_ENABLED=false` (local stdio only; changes run without a prompt) |

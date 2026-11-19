@@ -15,7 +15,8 @@
 | `ANONYMIZE_CONFIG_PATH` | no | — | Path to YAML anonymization config file |
 | `ANONYMIZE_PROJECT_ID` | no | `false` | Mask an unaliased project as `[GCP_PROJECT_ID]`. Projects with aliases are always returned by alias. |
 | `RECOMMENDER_ENABLED` | no | `true` | Cloud Recommender efficiency signals; this Aura runtime default does not enable the Google API or grant IAM access in configured projects |
-| `RECOMMENDER_BQ_EXPORT_ENABLED` | no | `false` | Register the optional `gcp_export_recommendations_to_bq` mutation tool |
+| `MUTATIONS_ENABLED` | no | `false` | Register the tools that change GCP resources (GKE node-pool scaling, Cloud Run traffic updates, and the export below). Off means a read-only server. YAML: `mutations_enabled: true` |
+| `RECOMMENDER_BQ_EXPORT_ENABLED` | no | `false` | Register the optional `gcp_export_recommendations_to_bq` mutation tool; also needs `MUTATIONS_ENABLED=true` |
 | `RECOMMENDER_BQ_EXPORT_DATASET` | no | — | Default destination dataset for recommendation exports; overrides `recommender_export.dataset` in YAML |
 | `COST_REASONING_ENABLED` | no | `false` | Register the read-only `gcp_cost_explain` tool; requires a detailed billing export |
 | `COST_REASONING_SOURCES_JSON` | no | — | Strict JSON array mapping environment aliases/project IDs to billing sources; mutually exclusive with YAML `sources` and legacy source settings |
@@ -26,7 +27,7 @@
 | `COST_REASONING_TIMEZONE` | no | `UTC` | IANA timezone for complete calendar-day comparison windows |
 | `COST_REASONING_HISTORY_DAYS` | no | `90` | Export history used for trends and first-seen classification, 14–366 days |
 | `COST_QUERY_MAX_BYTES` | no | `5368709120` | Positive maximum bytes billed per cost-analysis statement (5 GiB default) |
-| `SAFETY_ENABLED` | no | `true` | Set `false` to disable confirmation for local stdio development. The server rejects this setting with SSE. |
+| `SAFETY_ENABLED` | no | `true` | Set `false` to run enabled mutations without the user's approval, for local stdio development only. The server rejects this setting with SSE. |
 | `MCP_TRANSPORT` | no | `stdio` | `stdio` or `sse`; any other value stops startup |
 | `PORT` | no | `8080` | SSE port, from 1 to 65535 (Cloud Run sets this automatically) |
 | `MCP_BASE_URL` | SSE | local loopback URL | Absolute public SSE URL, optionally including a route prefix such as `https://host.example/mcp`. Non-loopback URLs must use HTTPS. |
@@ -102,7 +103,7 @@ GCP_ENVIRONMENTS_JSON='[{"project_id":"my-company-123","alias":"dev","default":t
 
 ## Selecting Modules
 
-Omit `--modules` to start 29 immediately active tool modules plus the selectable `cost` module. The `cost` tool remains absent unless cost reasoning is configured, so the zero-configuration surface is 73 tools; configured cost reasoning adds the 74th. The separately opt-in `recommender_export` module can add the 75th. Pass a comma-separated list to restrict startup:
+Omit `--modules` to start 29 immediately active tool modules plus the selectable `cost` module. The `cost` tool remains absent unless cost reasoning is configured, so the zero-configuration surface is 71 read-only tools; `MUTATIONS_ENABLED=true` adds the 2 change tools, configured cost reasoning adds one more read-only tool, and the separately opt-in `recommender_export` module can add one more when mutations are enabled. Pass a comma-separated list to restrict startup:
 
 ```bash
 # All modules (default)
@@ -134,7 +135,7 @@ GCP_PROJECT_ID=my-project COST_REASONING_ENABLED=true BILLING_EXPORT_DATASET=clo
   ./aura-tracker-gcp --modules cost
 
 # Opt-in recommendation export mutation
-GCP_PROJECT_ID=my-project RECOMMENDER_BQ_EXPORT_ENABLED=true RECOMMENDER_BQ_EXPORT_DATASET=operations \
+GCP_PROJECT_ID=my-project MUTATIONS_ENABLED=true RECOMMENDER_BQ_EXPORT_ENABLED=true RECOMMENDER_BQ_EXPORT_DATASET=operations \
   ./aura-tracker-gcp --modules recommender_export
 
 # Zero tools (the context-resource catalog remains available)

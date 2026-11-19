@@ -39,7 +39,7 @@ gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com
 
 ### `gcp_iam_test_permissions`
 
-Tests which IAM permissions the server's identity holds on the project. With an explicit `permissions` argument it tests exactly that bounded set. Without it, the tool tests the same set as the always-on `gcp://{project}/iam/my-permissions` resource: the permissions of the enabled modules plus the always-on resources, so disabled tools do not create misleading failures. Requests are batched at 100 permissions per API call.
+Tests which IAM permissions the server's identity holds on the project. With an explicit `permissions` argument it tests exactly that bounded set. Without it, the tool tests the same set as the always-on `gcp://{project}/iam/my-permissions` resource: the permissions of the enabled modules plus the always-on resources, so disabled tools do not create misleading failures. Write permissions (`container.clusters.update`, `run.services.update`) are included only when the server runs with `MUTATIONS_ENABLED=true`. Requests are batched at 100 permissions per API call.
 
 **Parameters:**
 

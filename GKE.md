@@ -98,7 +98,7 @@ Identifies CPU, memory, and error-rate bottlenecks across all node pools in a cl
 
 ### `gcp_gke_scale_deployment`
 
-Resizes a GKE node pool. **Mutation — runs only after you approve it in your MCP client.**
+Resizes a GKE node pool. **Mutation — registered only with `MUTATIONS_ENABLED=true`, and runs only after you approve it in your MCP client.**
 
 > Note: Despite its name, this tool resizes **node pools** via the GKE management API; the name is kept for compatibility with existing clients. It does not change Kubernetes Deployment replica counts. Use `kubectl scale` for that; Deployment scaling is not implemented in this server.
 

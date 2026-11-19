@@ -6,12 +6,12 @@ Ask a question in plain English. Aura investigates live GCP inventory, metrics, 
 
 Aura is an open-source, model-agnostic GCP intelligence engine. Codex, Claude Desktop, Claude Code, Cowork, and other AI clients connect to it through [Model Context Protocol (MCP)](https://modelcontextprotocol.io).
 
-**73 tools · 29 zero-configuration tool modules · 10 context-resource definitions · multi-environment routing · preview-before-change safety**
+**71 read-only tools out of the box · 29 zero-configuration tool modules · 10 context-resource definitions · multi-environment routing · opt-in, user-approved changes**
 
 ![Aura Tracker GCP diagnoses failing scheduled Cloud Run jobs](https://raw.githubusercontent.com/asbrodova/aura-tracker-gcp/main/docs/aura-cloud-run-diagnosis.gif)
 
 **Safe by default — no configuration required:**
-- **Read-only out of the box.** 71 of 73 tools are pure reads. The two write operations run only after you approve the previewed change in your MCP client.
+- **Read-only out of the box.** All 71 tools registered by default are pure reads. The two write operations exist only when you start the server with `MUTATIONS_ENABLED=true`, and even then run only after you approve the previewed change in your MCP client.
 - **Explicit cost controls.** Chargeable BigQuery cost reasoning is off until `COST_REASONING_ENABLED=true`; each query is dry-run and bytes-bounded. Multiple environments can route to separate billing-export datasets without cross-environment fallback. Cloud Recommender can be disabled with `RECOMMENDER_ENABLED=false`.
 - **Human approval for every change.** The server previews each change and asks you to approve it through your MCP client (MCP elicitation); the model cannot approve on its own. Plans are single-use, expire after 10 minutes, and are refused if the resource changed since the preview. The optional recommendation export uses the same gate. Clients that cannot show the prompt are refused.
 - **Authenticated remote access.** SSE requires a Google ID token by default; authentication can be disabled only on a loopback endpoint.
@@ -24,7 +24,7 @@ Aura is an open-source, model-agnostic GCP intelligence engine. Codex, Claude De
 
 Managing distributed GCP infrastructure requires juggling the Cloud Console, `gcloud` CLI, and dozens of service-specific APIs. When something goes wrong at 2 AM, piecing together logs, metrics, IAM bindings, and traffic splits across ten browser tabs is slow and error-prone.
 
-**Aura Tracker GCP follows the problem across services.** It exposes 73 zero-configuration operations, one opt-in read-only cost-reasoning operation, and one opt-in BigQuery recommendation-export operation. Connect it to your preferred compatible AI client and ask naturally:
+**Aura Tracker GCP follows the problem across services.** It exposes 71 zero-configuration read-only operations, two opt-in change operations (`MUTATIONS_ENABLED=true`), one opt-in read-only cost-reasoning operation, and one opt-in BigQuery recommendation-export operation. Connect it to your preferred compatible AI client and ask naturally:
 
 > *"Which Cloud Run services have an Aura Score below 50 and what's causing it?"*
 > *"Show my production architecture."*
@@ -177,7 +177,7 @@ You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured p
 | Supply Chain | Artifact Registry, Cloud Build, Service Directory | 4 tools |
 | Advanced | GKE Workloads (5), GKE Mesh (1), Tagging (1) | Kubernetes-level visibility |
 
-73 tools with zero optional-feature configuration; up to 75 when cost reasoning and recommendation export are configured. The catalog consists of 29 immediately active tool modules, the feature-gated `cost` module, and the separately opt-in `recommender_export` module. Full reference: [[Module Reference|Module-Reference]]
+71 read-only tools with zero optional-feature configuration; 73 with `MUTATIONS_ENABLED=true`; up to 75 when cost reasoning and recommendation export are also configured. The catalog consists of 29 immediately active tool modules, the feature-gated `cost` module, and the separately opt-in `recommender_export` module. Full reference: [[Module Reference|Module-Reference]]
 
 > **Recommender setup is per project.** Aura enables its Recommender integration at runtime by default, but it cannot enable `recommender.googleapis.com` or grant `roles/recommender.viewer` to its identity. Configure both in every environment project, or set `RECOMMENDER_ENABLED=false`. See [[Configure Your Environment|Configure-Your-Environment#environment-variables]].
 

@@ -277,7 +277,7 @@ This calls `gcp_iam_test_permissions` and returns a per-permission `allowed: tru
 
 ## Why Module Selection Matters
 
-By default, the 29 zero-configuration modules register 73 tool definitions, including project security audit and environment drift detection. Cost reasoning adds the 30th selectable module and a 74th tool only when its detailed billing export is explicitly configured. The optional recommendation-export module can add a 75th tool. Many AI clients include the available tool catalog or tool definitions in model context; a larger catalog can therefore affect token use and latency depending on the client and model.
+By default, the 29 zero-configuration modules register 71 read-only tool definitions, including project security audit and environment drift detection. `MUTATIONS_ENABLED=true` adds the 2 change tools (GKE node-pool scaling and Cloud Run traffic updates). Cost reasoning adds the 30th selectable module and one more read-only tool only when its detailed billing export is explicitly configured. The optional recommendation-export module, which writes to BigQuery, can add one more tool when mutations are enabled. Many AI clients include the available tool catalog or tool definitions in model context; a larger catalog can therefore affect token use and latency depending on the client and model.
 
 **That has a real cost:**
 

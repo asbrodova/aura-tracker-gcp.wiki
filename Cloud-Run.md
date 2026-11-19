@@ -90,7 +90,7 @@ Gets the full configuration snapshot for a single Cloud Run service.
 
 ### `gcp_cloudrun_update_traffic`
 
-Updates the traffic split percentages across revisions. **Mutation — runs only after you approve it in your MCP client.**
+Updates the traffic split percentages across revisions. **Mutation — registered only with `MUTATIONS_ENABLED=true`, and runs only after you approve it in your MCP client.**
 
 **Parameters:**
 

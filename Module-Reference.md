@@ -16,10 +16,10 @@ List operations are bounded before their results are assembled in memory. APIs w
 
 | Module flag | Page | Tools | Mutation? |
 |------------|------|-------|-----------|
-| `gke` | [[GKE]] | `list_clusters`, `get_cluster_details`, `get_cluster_bottlenecks`, `scale_deployment` | yes — node pool resize |
+| `gke` | [[GKE]] | `list_clusters`, `get_cluster_details`, `get_cluster_bottlenecks`, `scale_deployment` | yes — node pool resize (`MUTATIONS_ENABLED=true` only) |
 | `gke_workloads` | [[GKE Workloads]] | `list_workloads`, `get_workload_details`, `list_services`, `list_ingresses`, `list_network_policies` | no |
 | `gke_mesh` | [[GKE Mesh]] | `get_mesh_topology` | no |
-| `cloudrun` | [[Cloud Run]] | `list_services`, `get_service_details`, `update_traffic`, `list_jobs`, `get_job_details`, `list_job_executions` | yes — traffic split |
+| `cloudrun` | [[Cloud Run]] | `list_services`, `get_service_details`, `update_traffic`, `list_jobs`, `get_job_details`, `list_job_executions` | yes — traffic split (`MUTATIONS_ENABLED=true` only) |
 | `functions` | [[Cloud Functions]] | `list`, `get_details` | no |
 
 ## Messaging & Events
