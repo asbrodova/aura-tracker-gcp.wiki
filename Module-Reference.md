@@ -85,6 +85,16 @@ List operations are bounded before their results are assembled in memory. APIs w
 
 ---
 
+## Common Parameters
+
+Every tool follows the same parameter conventions, so a prompt that works for one tool works for the next:
+
+| Convention | Rule |
+|---|---|
+| Project | `project_id` selects the project: a configured environment alias (case-insensitive) or a configured project ID. Omit it to use the default environment. `gcp_get_service_topology` also accepts the older name `project` (deprecated). |
+| Durations | The unit is part of the name. `lookback_minutes` is used for windows up to a day (logs, metrics, GKE health, incidents); `lookback_hours` for longer evidence windows (traces, architecture graph, mesh). `alignment_period_seconds` and `baseline_minutes` follow the same rule. Each tool's page lists its range and default. |
+| Explicit intervals | Where a tool accepts `start_time` / `end_time`, both are RFC3339 and must be passed together; they override the lookback. |
+
 ## Using `--modules` to Limit Scope
 
 ```bash

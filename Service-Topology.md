@@ -48,7 +48,8 @@ Discovers dependencies for a single Cloud Run service.
 
 | Name | Required | Description |
 |------|----------|-------------|
-| `project` | no | Environment alias or configured project ID; default environment when omitted |
+| `project_id` | no | Environment alias or configured project ID; default environment when omitted |
+| `project` | no | **Deprecated** name for `project_id`, still accepted for older clients. If both are passed they must name the same project |
 | `region` | yes | Region the service is deployed in |
 | `service_name` | yes | Cloud Run service name |
 | `depth` | no | `1` for direct dependencies only; `2` for deps-of-deps (default: `1`) |

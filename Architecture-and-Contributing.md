@@ -91,6 +91,7 @@ Follow these steps from the repository's contributor guidance. Guard tests fail 
    - Call `handleServiceError(toolName, err)` on service errors
    - Declare `mcp.Required()` parameters before optional ones — declaration order becomes JSON Schema order
    - Put numeric/string/array bounds in the JSON Schema and repeat essential validation at the adapter boundary
+   - Select the project with `project_id`, and name every duration with its unit (`lookback_minutes`, `lookback_hours`, `_seconds`, `_days`), repeating the unit and range in the description; `parameter_conventions_test.go` enforces both (see [[Module Reference|Module-Reference#common-parameters]])
    - Return structured JSON for structured responses; do not format Go structs with `%+v`
 
 **7.** Add the tool to `GetTools()` on the domain's `*Tools` struct
