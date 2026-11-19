@@ -192,14 +192,16 @@ If `RECOMMENDER_ENABLED=false`, core billing analysis still works. The response 
 |---|---|---|---|
 | `project_id` | no | default environment | Environment alias or configured project ID for the billed workload |
 | `period` | no | `last_7_complete_days` | `last_7_complete_days`, `last_30_complete_days`, `month_to_date`, or `custom` |
-| `comparison` | no | `previous_period` | Version 1 supports the immediately preceding equal-length period |
-| `start_date` | custom only | — | Inclusive `YYYY-MM-DD` start date |
-| `end_date` | custom only | — | Inclusive `YYYY-MM-DD` end date; must be before today |
+| `comparison` | no | `previous_period` | `previous_period` (the equal-length period right before), `year_over_year` (the same dates one year earlier), or `custom` |
+| `start_date` | custom period only | — | Inclusive `YYYY-MM-DD` start date |
+| `end_date` | custom period only | — | Inclusive `YYYY-MM-DD` end date; must be before today |
+| `baseline_start_date` | `comparison=custom` only | — | Inclusive `YYYY-MM-DD` start of the baseline |
+| `baseline_end_date` | `comparison=custom` only | — | Inclusive `YYYY-MM-DD` end of the baseline; must end before the current period starts, at most 366 days |
 | `timezone` | no | configured timezone or `UTC` | IANA timezone used for complete-day boundaries |
 | `detail_level` | no | `standard` | `summary`, `standard`, or `detailed` |
 | `max_results` | no | `10` | Maximum ranked findings per dimension/section, 1–25 |
 | `include_idle` | no | `true` | Query active idle-resource recommendations |
-| `include_traffic` | no | `true` | Detect traffic-like billing increases and corroborate supported resources |
+| `include_traffic` | no | `true` | Detect traffic-like billing increases and corroborate them with Cloud Monitoring (Cloud Run, Cloud Functions, Cloud Storage, Pub/Sub, Cloud SQL egress) |
 
 Custom periods are limited to 366 complete days. The current local day is always excluded because billing data for it is incomplete.
 
@@ -208,7 +210,7 @@ Custom periods are limited to 366 complete days. The current local day is always
 | Field | Meaning |
 |---|---|
 | `status` | `complete`, `partial`, `no_material_change`, or `no_data` |
-| `scope` | Current, baseline, history, timezone, comparison, and cost basis |
+| `scope` | Current, baseline, history, timezone, comparison, cost basis, `current_days`, `baseline_days`, and `baseline_scale` when the windows differ in length |
 | `totals` | Gross cost, credits, regular net usage cost, delta, and percentage change |
 | `history` | Daily cost series; missing dates are normalized to zero and must be interpreted with freshness warnings |
 | `drivers` | Ranked, evidence-backed explanations whose deltas reconcile to the total |
@@ -226,7 +228,17 @@ Custom periods are limited to 366 complete days. The current local day is always
 
 ### Historical comparison
 
-The engine uses complete local calendar days and compares them with the immediately preceding equal-length window. This avoids comparing seven complete days with a partially billed current day and handles daylight-saving boundaries using calendar arithmetic.
+The engine uses complete local calendar days, which avoids comparing seven complete days with a partially billed current day and handles daylight-saving boundaries using calendar arithmetic. The baseline depends on `comparison`:
+
+| Comparison | Baseline |
+|---|---|
+| `previous_period` (default) | The equal-length window right before the current one |
+| `year_over_year` | The same local dates one year earlier, which removes weekly and seasonal patterns from the comparison |
+| `custom` | `baseline_start_date` to `baseline_end_date`, any complete days that end before the current period starts |
+
+When the baseline has a different number of days than the current period (a custom baseline, or a year-over-year window across 29 February), every baseline cost and usage figure is multiplied by `current_days / baseline_days`. The comparison is then between daily rates, `scope.baseline_scale` reports the factor, and a warning says so.
+
+A year-over-year or custom baseline must be covered by the detailed billing export. If no rows match the baseline window, the `baseline_window` coverage check is `partial` and a warning explains that the comparison is against zero. The daily `history` still covers the configured history days before the current period, not the distant baseline.
 
 ### Ranked drivers
 
@@ -258,11 +270,24 @@ Successful recommendation sets are cached for 12 hours and checked before the sh
 
 ### Unexpected traffic
 
-Traffic candidates require a material cost increase and at least a 1.5× increase in a traffic-like billing usage unit such as requests, network bytes, packets, or operations. Billing evidence starts at medium confidence. Supported Cloud Run resources are promoted to high confidence only when `run.googleapis.com/request_count` shows the same increase across the exact comparison windows.
+Traffic candidates require a material cost increase and at least a 1.5× increase in a traffic-like billing usage unit such as requests, network bytes, packets, or operations. Billing evidence starts at medium confidence. A candidate is promoted to high confidence only when the matching Cloud Monitoring metric shows at least the same 1.5× increase across the exact comparison windows (scaled like the billing baseline):
+
+| Billed resource | Metric |
+|---|---|
+| Cloud Run service | `run.googleapis.com/request_count` |
+| Cloud Functions function | `cloudfunctions.googleapis.com/function/execution_count` |
+| Cloud Storage bucket, egress or network SKUs | `storage.googleapis.com/network/sent_bytes_count` |
+| Cloud Storage bucket, operation SKUs | `storage.googleapis.com/api/request_count` |
+| Pub/Sub topic | `pubsub.googleapis.com/topic/send_request_count` |
+| Pub/Sub subscription | `pubsub.googleapis.com/subscription/sent_message_count` |
+| Cloud SQL instance, egress SKUs | `cloudsql.googleapis.com/database/network/sent_bytes_count` |
+
+`traffic_anomalies[].monitoring_unit` names the metric's unit. Other resources (for example Compute Engine VMs or load balancers) keep billing-only, medium-confidence evidence.
 
 ## Query and Cost Safeguards
 
 - Exactly two fixed, parameterized BigQuery statements run for an uncached analysis.
+- The contributor statement reads only the baseline and current windows. For a year-over-year or custom baseline it also skips the export partitions between them, keeping a 14-day margin after the baseline for late-exported usage.
 - Source selection is a direct lookup by the resolved workload project; it never searches or falls back to another source.
 - Table discovery is limited to the selected source's export project and dataset.
 - Every statement is dry-run first.
@@ -284,7 +309,8 @@ Use the `coverage.bytes_processed` value to understand the most recent uncached 
 - Tax and adjustment rows are excluded. The cost basis is regular net usage cost: `cost + credits`.
 - Currency conversion is not attempted. Multiple currencies make the result `partial` and are labeled `MULTIPLE`.
 - Cloud Asset Inventory does not expose searchable creation time for every asset type.
-- Traffic classification is heuristic; high confidence currently requires comparative Cloud Run Monitoring evidence.
+- Traffic classification is heuristic; high confidence requires comparative Cloud Monitoring evidence, available for the resource types listed under [Unexpected traffic](#unexpected-traffic).
+- Usage exported more than 14 days after a distant (year-over-year or custom) baseline ends is not counted in it.
 - Idle findings depend on GCP Recommender availability and its own observation windows.
 - The tool explains historical changes; it does not forecast a future invoice.
 
@@ -293,6 +319,10 @@ Use the `coverage.bytes_processed` value to understand the most recent uncached 
 > “Why did costs increase in the last seven complete days? Show the top offenders and evidence.”
 
 > “Compare the last 30 complete days with the previous 30 and separate usage growth from rate or credit changes.”
+
+> “How does this month to date compare with the same days last year?”
+
+> “Compare July with our February baseline and tell me which drivers changed the daily rate.”
 
 > “Which resources appeared for the first time this month, and which are confirmed as newly created?”
 
