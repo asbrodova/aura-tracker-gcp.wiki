@@ -45,6 +45,8 @@ These limits are enforced regardless of how fast the LLM sends tool calls.
 
 ## Read-Only by Default
 
+Summary for newcomers: [[Read-Only by Default|Read-Only-by-Default]].
+
 **All 71 tools registered by default are pure reads.** The optional `gcp_cost_explain` tool is also read-only. The tools below change GCP state; they are registered only when the server runs with `MUTATIONS_ENABLED=true` (the BigQuery export also needs its own opt-in):
 
 | Tool | What it changes |

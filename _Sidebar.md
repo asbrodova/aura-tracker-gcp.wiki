@@ -1,6 +1,7 @@
 **Aura Tracker GCP**
 
 - [[Home]]
+- [[Read-Only by Default|Read-Only-by-Default]] 🔒
 - [[Getting Started|Getting-Started]]
 - [[Configure Your Environment|Configure-Your-Environment]]
 - [[Module Reference|Module-Reference]]

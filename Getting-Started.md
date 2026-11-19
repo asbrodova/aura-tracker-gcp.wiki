@@ -1,5 +1,8 @@
 # Getting Started & Module Configuration
 
+> [!TIP]
+> Aura is **read-only by default**: it cannot change anything in your projects unless you start it with `MUTATIONS_ENABLED=true`, and then only with your approval. See [[Read-Only by Default|Read-Only-by-Default]].
+
 ## Prerequisites
 
 - **Go 1.27.4+** — [install](https://go.dev/dl/) (only needed if installing via Go toolchain or building from source)

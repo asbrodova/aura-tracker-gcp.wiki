@@ -8,6 +8,9 @@ Aura is an open-source, model-agnostic GCP intelligence engine. Codex, Claude De
 
 **71 read-only tools out of the box · 29 zero-configuration tool modules · 10 context-resource definitions · multi-environment routing · opt-in, user-approved changes**
 
+> [!TIP]
+> **Read-only by default.** Out of the box Aura can only read your GCP projects: it cannot create, change, or delete anything, and it never reads secret values. Changes are off until you set `MUTATIONS_ENABLED=true`, and even then each one waits for your approval. → [[Read-Only by Default|Read-Only-by-Default]]
+
 ![Aura Tracker GCP diagnoses failing scheduled Cloud Run jobs](https://raw.githubusercontent.com/asbrodova/aura-tracker-gcp/main/docs/aura-cloud-run-diagnosis.gif)
 
 **Safe by default — no configuration required:**
@@ -16,7 +19,7 @@ Aura is an open-source, model-agnostic GCP intelligence engine. Codex, Claude De
 - **Human approval for every change.** The server previews each change and asks you to approve it through your MCP client (MCP elicitation); the model cannot approve on its own. Plans are single-use, expire after 10 minutes, and are refused if the resource changed since the preview. The optional recommendation export uses the same gate. Clients that cannot show the prompt are refused.
 - **Authenticated remote access.** SSE requires a Google ID token by default; authentication can be disabled only on a loopback endpoint.
 
-→ Full details: [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]
+→ Full details: [[Read-Only by Default|Read-Only-by-Default]] · [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]
 
 ---
 
