@@ -1,8 +1,8 @@
 # Security & Safety
 
-> For a high-level overview of what's safe by default with no configuration, see [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]. This page covers technical implementation details: mutation confirmation, the human-approval boundary, PII scrubbing, rate limits, and IAM roles.
+> For a high-level overview of what's safe by default with no configuration, see [[Safety & Cost Safeguards|Safety-and-Cost-Safeguards]]. This page covers technical implementation details: the read-only default, user approval for changes, PII scrubbing, rate limits, and IAM roles.
 
-Aura Tracker GCP uses a server-enforced preview/confirmation protocol. With the default safety configuration, no mutation reaches GCP without a valid plan and a second confirmation call. The server does not independently attest that a distinct human made that call; clients and deployment policy are responsible for mandatory human approval.
+Aura Tracker GCP is read-only by default: tools that change resources are registered only with `MUTATIONS_ENABLED=true` (see [[Read-Only by Default|Read-Only-by-Default]]). When they are enabled, every change is previewed by the server and runs only after the user approves it in the MCP client's own prompt; the model cannot approve a change itself. See [User Approval Flow](#user-approval-flow).
 
 ## SSE Caller Authentication
 
