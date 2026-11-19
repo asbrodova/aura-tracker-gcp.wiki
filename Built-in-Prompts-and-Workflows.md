@@ -88,14 +88,18 @@ This workflow optimizes BigQuery workloads. It does not explain historical spend
 | Name | Required | Description |
 |------|----------|-------------|
 | `project_id` | no | Environment alias or configured project ID; default environment when omitted |
-| `service_name` | no | Cloud Run service name; production-labelled services are inferred when omitted |
-| `region` | no | Region; discovered when omitted |
+| `resource_type` | no | `cloud_run_service` (default), `cloud_function`, or `gke_workload` |
+| `service_name` | no | Cloud Run service, function, or GKE workload name; for Cloud Run, production-labelled services are inferred when omitted |
+| `region` | no | Region; discovered when omitted. The cluster location for a GKE workload |
+| `cluster_name` | GKE only | GKE cluster |
+| `namespace` | no | Kubernetes namespace for a GKE workload (default: `default`) |
+| `workload_kind` | no | `Deployment` (default), `StatefulSet`, or `DaemonSet` |
 | `environment` | no | Workload label to infer (default: `production`); separate from the project environment selector |
 
 **What the LLM does:**
 
 1. Calls `gcp_incident_diagnose` exactly once with a 60-minute active window, 240-minute baseline, and optional platform health enabled.
-2. If the tool returns `needs_scope`, shows the safely discovered candidates instead of guessing.
+2. If the tool returns `needs_scope`, shows the safely discovered candidates instead of guessing. For a function or GKE workload with missing required arguments, it asks for them first.
 3. Produces an incident report preserving the tool's scoring and uncertainty:
 
 ```

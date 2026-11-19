@@ -39,7 +39,7 @@ Managing distributed GCP infrastructure requires juggling the Cloud Console, `gc
 > *"Find configuration drifts between dev and prod, and say exactly which alias is missing each resource."*
 > *"Scale the `api-gateway` node pool from 3 to 5 nodes — but show me a preview first."*
 
-The LLM calls the right tools and assembles the answer. For mutations, the server requires a valid preview plan and a second confirmation call before touching GCP; use a client approval UI or organizational policy when a distinct human must approve that second call.
+The LLM calls the right tools and assembles the answer. Changes are off by default (`MUTATIONS_ENABLED`). When enabled, the server previews each change and runs it only after you approve it in your MCP client's prompt; the model cannot approve on its own.
 
 ---
 
@@ -171,8 +171,8 @@ You can then ask *"Check logs on PROD"* or just *"List my pods"*. A configured p
 | Messaging | Pub/Sub (3), Eventarc (2), Scheduler (1), Workflows (2), Tasks (1) | Health + lag inspection |
 | Networking | Load Balancers, VPC, NEGs, API Gateway, PSC | 7 tools |
 | Observability | Monitoring (8), Logging (1), Coverage (1) | SLOs, traces, alerts, coverage gaps |
-| Incident response | Incident Diagnosis (1) | Correlated deployments, metrics, IAM changes, logs, dependencies, platform health |
-| FinOps | Cost Reasoning (1, opt-in), recommendation export (1, opt-in) | Historical comparison, ranked drivers, new/idle resources, traffic anomalies, BigQuery export |
+| Incident response | Incident Diagnosis (1) | Cloud Run services, Cloud Functions, and GKE workloads: correlated deployments and rollouts, metrics, restarts, Kubernetes events, IAM changes, logs, dependencies, platform health |
+| FinOps | Cost Reasoning (1, opt-in), recommendation export (1, opt-in) | Previous-period, year-over-year, or custom-baseline comparison, ranked drivers, new/idle resources, traffic anomalies, BigQuery export |
 | Architecture | Topology (1), Serverless Graph (1), Architecture Graph & Diagrams (2) | Live Mermaid, Graphviz, or SVG diagrams plus full graph export |
 | Environment comparison | Drift Detection (1) | Whole-environment or component-scoped, alias-specific configuration differences |
 | IAM | Permissions test, bindings, service accounts | 3 tools |
