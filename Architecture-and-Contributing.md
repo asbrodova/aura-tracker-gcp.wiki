@@ -143,6 +143,8 @@ go test -race ./internal/gcp/... -run TestAggregateBottlenecks
 go vet ./...
 ```
 
+Adapter methods that call a `google.golang.org/api` REST client are tested against a fake server: `newRESTFake` in `internal/gcp/restfake_test.go` serves canned JSON by method, path suffix and query, and `fake.options()` points the real client at it. Cover paging, field mapping, and a permission error for each new method.
+
 ---
 
 ## Smoke Testing
