@@ -124,7 +124,7 @@ If Graphviz is unavailable, request Mermaid or Graphviz DOT source instead.
 - The default 80-node cap keeps diagrams readable; the hard cap is 200.
 - Discovery errors are returned alongside partial diagrams instead of being hidden.
 - Ambiguous telemetry names are skipped unless cluster/location/namespace provenance identifies one unique node.
-- VPC Flow Logs and resource IAM policies are not collected as diagram-edge evidence; the tool does not fabricate those relationships.
+- Resource IAM policies are not collected as diagram-edge evidence, and the diagram does not read VPC Flow Logs; the tool does not fabricate those relationships. Flow-log `network_flow` edges are available, opt-in, from [[Architecture Graph|Architecture-Graph#vpc-flow-log-edges]].
 - The normal anonymization chain also scrubs Mermaid, DOT, embedded SVG text, and structured diagram output when anonymization is enabled.
 - Diagram generation never changes GCP resources.
 

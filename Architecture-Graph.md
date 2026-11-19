@@ -78,6 +78,7 @@ Exports the full project architecture graph in three parallel batches.
 | `max_depth` | no | Relationship depth from each component entrypoint, 0–100; `0` is unlimited |
 | `max_nodes` | no | Hard cap from 0–10,000; `0` is unlimited |
 | `lookback_hours` | no | Trace and mesh evidence window, 1–720 hours (default: 168) |
+| `include_flow_logs` | no | Also infer `network_flow` edges between GKE workloads from VPC Flow Logs (default: `false`). See [VPC Flow Log edges](#vpc-flow-log-edges) |
 
 **Execution:**
 
@@ -85,7 +86,7 @@ Exports the full project architecture graph in three parallel batches.
 |-------|------------------|
 | Batch 1 (bounded parallel listers) | Cloud Run, Cloud Functions, GKE clusters, Pub/Sub, Cloud SQL, BigQuery, Spanner, AlloyDB, Firestore, Memorystore, Artifact Registry, Cloud Build, Service Directory, Load Balancers, VPCs, Eventarc, Scheduler, Workflows, Tasks, Service Accounts |
 | Batch 2 (per-cluster bounded parallel) | GKE Deployments, StatefulSets, DaemonSets, Jobs, CronJobs, Services, Ingresses and HTTPRoutes |
-| Batch 3 (observability) | Cloud Trace span dependency edges, Istio/ASM mesh telemetry edges |
+| Batch 3 (observability) | Cloud Trace span dependency edges, Istio/ASM mesh telemetry edges, and VPC Flow Log connections when `include_flow_logs=true` |
 
 **Edge inference:**
 
@@ -97,12 +98,22 @@ Exports the full project architecture graph in three parallel batches.
 | Container image and build-trigger configuration | `stored_in` / `built_by` |
 | Cloud Trace parent/child spans | `trace_calls` |
 | Istio/ASM telemetry | `mesh_calls` |
+| VPC Flow Logs between GKE workloads (opt-in) | `network_flow` |
 
 **Returns:** JSON graph with nodes (URN, kind, name, region, labels, image, service account), typed directed edges (with evidence type and confidence), and hierarchical groups (project → region → network → cluster/namespace).
 
 **Correctness and resilience:** Names are resolved only when a match is unique within the available cluster/location/namespace provenance; ambiguous trace or mesh names are skipped instead of being connected arbitrarily. Region and cluster fan-out is bounded, paginated APIs are exhausted, collector failures are returned in `errors`, and nodes/edges/groups are deterministic. `max_nodes` truncation rebuilds edges and groups so every reference still points to a returned node.
 
-Results are cached for 5 minutes by project, normalized region set, and lookback window. Concurrent identical cold requests share one collection. Presentation options such as `include_external`, depth, and node cap are applied to an immutable cached superset, preventing one caller's filtered view from contaminating another. Large projects may take 40–60 seconds on the first call; adjust `GRAPH_TIMEOUT_SECONDS` if needed.
+#### VPC Flow Log edges
+
+With `include_flow_logs=true`, Aura reads the project's `compute.googleapis.com/vpc_flows` log entries in which GKE annotated the source pod's workload and the destination's workload or Service. It aggregates them per source, destination, port and protocol and adds a `network_flow` edge from the source workload to the destination Service (or workload when no single Service selects it).
+
+- **Bounded sample:** the newest 5,000 records from the last 24 hours (or `lookback_hours` if shorter), at most 500 distinct connections. A truncated sample, or no matching records at all, is reported in `errors`.
+- **Low confidence:** 0.45, rising to 0.60 as a connection reaches 50 records. Packets prove that two workloads talk, not which call they make, so these edges stay below the diagram's default `min_confidence` of 0.65. Edge metadata carries `port`, `protocol`, `flow_records` and `bytes`.
+- **Same safety rules:** both ends must resolve to exactly one node in the same cluster, location and namespace; ambiguous, unknown and self connections are skipped.
+- **Requirements:** VPC Flow Logs enabled on the GKE node subnets (GKE adds the workload details) and Logs Viewer (`roles/logging.viewer`), which the `archgraph` setup already grants. Flows to VMs, Cloud SQL and other non-GKE endpoints are not mapped.
+
+Results are cached for 5 minutes by project, normalized region set, lookback window, and whether flow logs were included. Concurrent identical cold requests share one collection. Presentation options such as `include_external`, depth, and node cap are applied to an immutable cached superset, preventing one caller's filtered view from contaminating another. Large projects may take 40–60 seconds on the first call; adjust `GRAPH_TIMEOUT_SECONDS` if needed.
 
 ### `gcp_generate_architecture_diagram`
 
